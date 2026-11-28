@@ -4,6 +4,7 @@ import com.doorwatch.event.EventDtos.EventResponse;
 import com.doorwatch.event.EventDtos.EventSyncRequest;
 import com.doorwatch.event.EventDtos.ObservationDto;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -39,9 +40,10 @@ public class EventService {
 
         event.getObservations().clear();
         if (req.observations() != null) {
-            for (ObservationDto o : req.observations()) {
-                event.addObservation(o.toEntity());
-            }
+            // Frames can arrive out of order from the offline queue; the timeline is always kept in time order.
+            req.observations().stream()
+                    .sorted(Comparator.comparing(ObservationDto::capturedAt))
+                    .forEach(o -> event.addObservation(o.toEntity()));
         }
 
         if (event.getReturnOfEventId() == null) {
