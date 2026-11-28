@@ -1,0 +1,17 @@
+body { font-family: system-ui, sans-serif; margin: 24px; background: #111; color: #eee; }
+.note { color: #aaa; font-size: 14px; }
+.controls button { margin-right: 8px; padding: 8px 14px; }
+#status { margin: 12px 0; color: #ffd36b; min-height: 1.2em; }
+.row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+#cam video { width: 512px; max-width: 100%; border-radius: 8px; background: #000; }
+#log { font-size: 14px; line-height: 1.6; max-height: 420px; overflow-y: auto; min-width: 320px; }
+.src { font-size: 12px; padding: 1px 6px; border-radius: 4px; margin-left: 6px; }
+.src.ON_DEVICE { background: #1f6f43; }
+.src.IN_CLOUD { background: #1f4f8f; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls button { margin-right: 0; }
+.verdict { margin: 0 0 16px; padding: 12px 16px; border-radius: 8px; font-size: 16px; }
+.verdict.NORMAL { background: #1c2a1f; }
+.verdict.WATCHING { background: #3a3110; }
+.verdict.FLAGGED { background: #5a1414; }
+.reasons { font-size: 14px; color: #ddd; margin-top: 4px; }
