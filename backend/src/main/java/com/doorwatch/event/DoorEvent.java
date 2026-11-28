@@ -9,7 +9,7 @@ import java.util.UUID;
 /** One visit at the door: a timeline of observations plus the decision made about it. */
 @Entity
 @Table(name = "door_event")
-public class DoorEvent {
+class DoorEvent {
 
     @Id
     private UUID id; // created by the browser, so offline events keep their id when they sync

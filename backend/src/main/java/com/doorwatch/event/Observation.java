@@ -7,7 +7,7 @@ import java.util.UUID;
 /** What the model saw in one frame. Simple behaviour answers only. */
 @Entity
 @Table(name = "observation")
-public class Observation {
+class Observation {
 
     @Id
     @GeneratedValue

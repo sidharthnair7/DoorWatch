@@ -1,0 +1,13 @@
+# Store text files with LF line endings, whatever OS they were edited on.
+* text=auto eol=lf
+
+# Windows scripts keep CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files are never touched.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.y4m binary
+*.mjpeg binary

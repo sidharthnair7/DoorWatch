@@ -57,6 +57,15 @@ class EventControllerTest {
     }
 
     @Test
+    void validationErrorsSayWhichFieldFailed() {
+        assertThat(mvc.put().uri("/api/events/{id}", ID).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"startedAt\":\"2026-11-28T06:04:00Z\",\"status\":\"FLAGGED\",\"ruleScore\":150}"))
+                .hasStatus(HttpStatus.BAD_REQUEST)
+                .hasContentType("application/problem+json")
+                .bodyJson().extractingPath("$.errors.ruleScore").isNotNull();
+    }
+
+    @Test
     void negativeScoreIsRejected() {
         assertThat(mvc.put().uri("/api/events/{id}", ID).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"startedAt\":\"2026-11-28T06:04:00Z\",\"status\":\"FLAGGED\",\"ruleScore\":-1}"))

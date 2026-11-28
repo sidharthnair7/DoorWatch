@@ -112,6 +112,35 @@ class EventServiceIntegrationTest {
     }
 
     @Test
+    void normalVisitIsNotAllowedToStoreInTheCloud() {
+        UUID id = UUID.randomUUID();
+        service.sync(id, req(T0, EventStatus.WATCHING, List.of()));
+        assertThatThrownBy(() -> service.requireCloudStorageAllowed(id))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(409));
+    }
+
+    @Test
+    void flaggedVisitIsAllowedToStoreInTheCloud() {
+        UUID id = UUID.randomUUID();
+        service.sync(id, req(T0, EventStatus.FLAGGED, List.of()));
+        service.requireCloudStorageAllowed(id); // no exception
+    }
+
+    @Test
+    void cloudStorageCheckOnAMissingEventIs404() {
+        assertThatThrownBy(() -> service.requireCloudStorageAllowed(UUID.randomUUID()))
+                .isInstanceOfSatisfying(ResponseStatusException.class, e -> assertThat(e.getStatusCode().value()).isEqualTo(404));
+    }
+
+    @Test
+    void databaseRejectsAScoreOutside0To100EvenIfValidationIsBypassed() {
+        UUID id = UUID.randomUUID();
+        DoorEvent bad = new DoorEvent(id, T0, EventStatus.WATCHING);
+        bad.setRuleScore(150);
+        assertThatThrownBy(() -> repo.saveAndFlush(bad)).isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    @Test
     void recentListsNewestFirst() {
         service.sync(UUID.randomUUID(), req(T0, EventStatus.WATCHING, List.of()));
         service.sync(UUID.randomUUID(), req(T0.plusSeconds(3600), EventStatus.WATCHING, List.of()));

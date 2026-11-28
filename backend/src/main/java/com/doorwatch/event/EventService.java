@@ -20,7 +20,7 @@ public class EventService {
 
     private final DoorEventRepository repo;
 
-    public EventService(DoorEventRepository repo) {
+    EventService(DoorEventRepository repo) {
         this.repo = repo;
     }
 
@@ -77,6 +77,18 @@ public class EventService {
         DoorEvent event = find(id);
         event.close(feedback);
         return EventResponse.from(event);
+    }
+
+    /**
+     * The privacy rule: only a flagged visit may store anything in the cloud.
+     * Throws 404 if the event doesn't exist, 409 if it's still a normal visit.
+     */
+    @Transactional(readOnly = true)
+    public void requireCloudStorageAllowed(UUID id) {
+        if (find(id).getStatus() == EventStatus.WATCHING) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Only flagged visits are stored in the cloud. This visit stays on the device.");
+        }
     }
 
     private DoorEvent find(UUID id) {
