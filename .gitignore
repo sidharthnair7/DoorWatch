@@ -1,0 +1,13 @@
+# build output
+backend/target/
+web/node_modules/
+web/dist/
+# secrets: never commit
+.env
+*.env
+web/.env*
+backend/src/main/resources/application-local.properties
+# local frames
+backend/frames/
+.idea/
+*.iml
