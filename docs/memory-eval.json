@@ -1,0 +1,157 @@
+{
+  "when": "2026-11-29T20:45:49.233Z",
+  "method": "Leave-one-out. Each clip is judged with every other non-NORMAL clip in memory, labelled by its known truth. No model is trained.",
+  "cfg": {
+    "radius": 0.35,
+    "k": 3,
+    "minFine": 3
+  },
+  "summary": {
+    "suspicious": 8,
+    "innocent": 5,
+    "without": {
+      "flaggedOfSuspicious": 2,
+      "falseAlarmsOfInnocent": 0
+    },
+    "with": {
+      "flaggedOfSuspicious": 4,
+      "flaggedOfSuspiciousQuiet": 0,
+      "falseAlarmsOfInnocent": 0,
+      "quietFlagsOfInnocent": 0
+    },
+    "escalated": 2,
+    "softened": 0
+  },
+  "rows": [
+    {
+      "file": "wm-front-porch-theft-2012.webm",
+      "truth": "SUSPICIOUS",
+      "before": "FLAGGED",
+      "after": "FLAGGED",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 6
+    },
+    {
+      "file": "wm-package-theft-from-home.webm",
+      "truth": "SUSPICIOUS",
+      "before": "FLAGGED",
+      "after": "FLAGGED",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 6
+    },
+    {
+      "file": "wm-theft-mckean.webm",
+      "truth": "SUSPICIOUS",
+      "before": "WATCHING",
+      "after": "WATCHING",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 6
+    },
+    {
+      "file": "wm-mail-theft-las-vegas.webm",
+      "truth": "SUSPICIOUS",
+      "before": "WATCHING",
+      "after": "WATCHING",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 6
+    },
+    {
+      "file": "wm-nypd-queens-attempted-burglary.webm",
+      "truth": "SUSPICIOUS",
+      "before": "NORMAL",
+      "after": "NORMAL",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 7
+    },
+    {
+      "file": "mixkit-31380-lock-picking-night.mp4",
+      "truth": "SUSPICIOUS",
+      "before": "WATCHING",
+      "after": "WATCHING",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 6
+    },
+    {
+      "file": "mixkit-31375-window-peek-night.mp4",
+      "truth": "SUSPICIOUS",
+      "before": "WATCHING",
+      "after": "FLAGGED",
+      "change": "ESCALATED",
+      "quiet": false,
+      "neighbours": "pexels-18724033-hand-through-window.mp4 (REAL)",
+      "memorySize": 6
+    },
+    {
+      "file": "pexels-18724033-hand-through-window.mp4",
+      "truth": "SUSPICIOUS",
+      "before": "WATCHING",
+      "after": "FLAGGED",
+      "change": "ESCALATED",
+      "quiet": false,
+      "neighbours": "mixkit-31375-window-peek-night.mp4 (REAL)",
+      "memorySize": 6
+    },
+    {
+      "file": "pexels-6406035-delivery-at-door.mp4",
+      "truth": "INNOCENT",
+      "before": "NORMAL",
+      "after": "NORMAL",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 7
+    },
+    {
+      "file": "pexels-8103491-rings-doorbell.mp4",
+      "truth": "INNOCENT",
+      "before": "NORMAL",
+      "after": "NORMAL",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 7
+    },
+    {
+      "file": "pexels-6667230-parcel-at-door.mp4",
+      "truth": "INNOCENT",
+      "before": "NORMAL",
+      "after": "NORMAL",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 7
+    },
+    {
+      "file": "pexels-6994795-delivery-knock.mp4",
+      "truth": "INNOCENT",
+      "before": "NORMAL",
+      "after": "NORMAL",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 7
+    },
+    {
+      "file": "pexels-6406024-gloved-hand-door-lock.mp4",
+      "truth": "INNOCENT",
+      "before": "NORMAL",
+      "after": "NORMAL",
+      "change": "-",
+      "quiet": false,
+      "neighbours": "-",
+      "memorySize": 7
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+.landing { min-height: 100vh; display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; justify-content: space-between; padding: 20px clamp(16px, 5vw, 64px); }
+.mark { font-weight: 800; font-size: 20px; letter-spacing: -0.01em; text-decoration: none; }
+.top nav { display: flex; gap: 24px; align-items: center; }
+.top nav a { text-decoration: none; color: var(--dusk); }
+.top nav a:hover { color: var(--paper); }
+.top nav a.go { color: var(--night); }
+
+.go { display: inline-block; background: var(--paper); color: var(--night); font-weight: 600; text-decoration: none;
+  padding: 9px 16px; border-radius: var(--radius-s); }
+.go:hover { background: #fff; }
+.go.big { padding: 13px 22px; font-size: 18px; }
+.quiet { color: var(--dusk); text-decoration: underline; text-underline-offset: 4px; }
+
+main { flex: 1; padding: 0 clamp(16px, 5vw, 64px); max-width: 1280px; width: 100%; margin: 0 auto; }
+
+.hero { display: grid; grid-template-columns: 5fr 6fr; gap: clamp(24px, 4vw, 64px); align-items: center; padding: clamp(24px, 6vh, 72px) 0; }
+.hero h1 { font-size: clamp(32px, 4.2vw, 56px); line-height: 1.06; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 20px; max-width: 18ch; }
+.lede { font-size: 19px; color: var(--paper); opacity: 0.86; max-width: 46ch; margin: 0 0 28px; }
+.actions { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin: 0; }
+
+/* The one memorable thing: the porch frame lit like a motion light. */
+.porch { margin: 0; }
+.porch-frame { position: relative; border-radius: var(--radius-m); overflow: hidden; background: #000;
+  box-shadow: 0 0 0 2px var(--alarm), 0 0 60px 4px rgba(239, 90, 76, 0.22); }
+.porch-frame video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.porch figcaption { display: grid; gap: 6px; margin-top: 14px; }
+.verdict-line { font-size: 17px; }
+.verdict-line strong { color: var(--alarm); }
+.credit { font-size: 13px; color: var(--dusk); }
+
+.measured { border-top: 1px solid var(--rail); border-bottom: 1px solid var(--rail); padding: 28px 0; }
+.measured p { margin: 0; font-size: 20px; line-height: 1.55; max-width: 70ch; }
+.measured strong { font-weight: 800; }
+.measured a { color: var(--lamp); }
+
+.how { padding: 64px 0 24px; }
+.how h2, .wont h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 28px; }
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; counter-reset: step; }
+.flow li { position: relative; padding: 30px 20px 0 0; counter-increment: step; }
+/* One continuous line through the stops: it's a real sequence, so the steps are numbered. */
+.flow li::before { content: ""; position: absolute; top: 9px; left: 0; right: 0; height: 2px; background: var(--rail); }
+.flow li::after { content: counter(step); position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--night); border: 2px solid var(--dusk); font: 600 11px/16px var(--mono); text-align: center; color: var(--dusk); }
+.flow li:nth-child(4)::after { border-color: var(--alarm); color: var(--alarm); }
+.flow h3 { font-size: 17px; margin: 0 0 6px; }
+.flow p { margin: 0; color: var(--dusk); font-size: 15px; }
+
+.wont { padding: 48px 0 64px; }
+.wont ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; max-width: 70ch; }
+.wont li { font-size: 18px; padding-left: 18px; border-left: 2px solid var(--rail); }
+.wont li strong { display: block; }
+.limits { margin: 24px 0 0; }
+.limits a { color: var(--dusk); text-underline-offset: 4px; }
+
+footer { padding: 24px clamp(16px, 5vw, 64px); color: var(--dusk); font-size: 13px; border-top: 1px solid var(--rail); }
+
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; }
+  .flow { grid-template-columns: 1fr; gap: 20px; }
+  .flow li { padding: 0 0 0 36px; }
+  .flow li::before { top: 22px; bottom: -20px; left: 9px; right: auto; width: 2px; height: auto; }
+  .flow li:last-child::before { display: none; }
+  .top nav a:not(.go) { display: none; }
+}

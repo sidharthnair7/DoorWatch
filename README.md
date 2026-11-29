@@ -154,6 +154,26 @@ Scoring: a suspicious clip counts as noticed if it ends FLAGGED or WATCHED; an i
 
 **What this says, honestly.** The two-signs rule does what it was built for: no innocent visit raised an alarm. The cost is that short clips with a single suspicious action end at WATCHED, not FLAGGED. On a live camera a person who keeps casing the house produces a second sign; these 6 to 16 second clips can't. 13 clips is a small sample, the staged clips were filmed for stock footage rather than as real incidents, and the rules were not tuned to this set after it ran.
 
+### With the learning loop (case memory)
+
+**Flagged suspicious visits went from 2 of 8 to 4 of 8, with 0 of 5 false alarms before and after.**
+
+Doorwatch doesn't train a model. It remembers visits that had at least one warning sign as 9 behaviour numbers (no images), plus the family's answer ("it was fine" or "it was real"). Each new visit is compared with the closest labelled ones, inside fixed limits in code:
+
+- A visit being watched that matches one the family called real becomes a full alarm.
+- A score-only alarm that matches 3 or more visits marked fine, and none marked real, becomes a softer alert with no siren. A tried handle, a taken package or two different signs are never softened.
+- Every answer is stored, so it shapes the next decision. That is the loop.
+
+**How it was measured:** leave-one-out over the same 13 clips ([`web/src/memory.eval.test.ts`](web/src/memory.eval.test.ts), output in [`docs/memory-eval.json`](docs/memory-eval.json)). Each clip is judged with only the other clips in memory, each labelled by its known truth, which stands in for the family's answer. A clip never sees its own label.
+
+| Clip | Without memory | With memory | Why |
+|---|---|---|---|
+| Staged: peering in a window at night | WATCHED | **FLAGGED** | closest labelled visit: hand through a window (real) |
+| Staged: hand reaching through a window | WATCHED | **FLAGGED** | closest labelled visit: peering in a window (real) |
+| All other 11 clips | unchanged | unchanged | no labelled visit close enough, or already flagged |
+
+**Caveats, plainly.** The two gains come from two staged window clips that look alike to the system, so each one taught the other; that is the loop working, but it is a small and favourable case. Nothing was softened, because no innocent clip was stored (none had a warning sign). The real thefts that ended at WATCHED (one across two cameras, one at a mailbox) had no close labelled neighbour. One clip (the porch theft caught by the before/after check after the visit ended) is recorded with its final flagged result. 13 clips is a small sample; the radius (0.35), neighbours (3) and minimum fine count (3) were set before this run and not tuned to it.
+
 ## Run it locally
 
 **You need:** Docker, Java 25, Maven, Node 24+, and desktop Chrome. For Gemini Nano, Chrome 139+ with more than 4 GB of GPU memory and 22 GB free disk. Without it, frames run in the cloud.

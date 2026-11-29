@@ -1,0 +1,23 @@
+/* Doorwatch tokens. The motion-light rule: nothing is coloured until something happens.
+   lamp = someone is there / being watched, alarm = flagged, fine = the family said it's fine. */
+:root {
+  --night: #18202b;   /* background: a porch at night, not black */
+  --step: #212b38;    /* raised surfaces */
+  --rail: #313d4c;    /* lines and borders */
+  --paper: #ece7dc;   /* main text: warm bulb white */
+  --dusk: #98a2ae;    /* secondary text */
+  --lamp: #f0b254;    /* someone is at the door */
+  --alarm: #ef5a4c;   /* flagged */
+  --alarm-deep: #c4302b;
+  --fine: #6faf86;    /* family said it's fine / a delivery */
+  --sans: "Overpass", system-ui, sans-serif;
+  --mono: "Overpass Mono", ui-monospace, monospace;
+  --radius-s: 4px;
+  --radius-m: 10px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--night); color: var(--paper); }
+body { margin: 0; font-family: var(--sans); font-size: 16px; line-height: 1.5; background: var(--night); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

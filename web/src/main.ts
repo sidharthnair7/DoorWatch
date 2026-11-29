@@ -9,6 +9,10 @@ import { buildIncidentReport, reviewVisit, type CloudReview, type ReviewModel } 
 import { alertContent, renderAlert } from "./alert";
 import { SyncQueue, httpSender, toPayload, type EventPayload } from "./sync";
 import { PoseOverlay } from "./pose";
+import { MemoryStore } from "./memoryStore";
+import { MemoryView } from "./memoryView";
+import { adapt } from "./adapt";
+import { describeCase, isNightAt, signature, toCase, toEvalCase, type Case, type EvalCase } from "./memory";
 import { checkPackage, EpisodeRecorder, pickDuring, type Episode } from "./verdict";
 
 /** Automatic clip test: open the page with ?eval to run every labelled clip and print a results table. */
@@ -32,29 +36,36 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const COMING_HOME_MS = 2 * 60 * 60 * 1000;
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
-  <h1>Doorwatch</h1>
-  <p class="note">Demo: this webcam stands in for a doorbell camera, and the button stands in for the doorbell.</p>
-  <div class="controls">
-    <button id="dl">Download on-device model</button>
-    <button id="watch">Start watching</button>
-    <label class="file">Play a recorded clip <input id="clip" type="file" accept="video/*" /></label>
-    <button id="bell">🔔 Doorbell pressed</button>
-    <button id="home">Coming home late (2h)</button>
-    <button id="pose">Stick figure: loading...</button>
-    <button id="silence" hidden>Silence alarm</button>
-  </div>
-  <div id="model" class="note">On-device model: checking...</div>
-  <div id="status"></div>
-  <div id="verdict" class="verdict NORMAL">Not watching</div>
+  <header class="bar">
+    <a class="mark" href="/">Doorwatch</a>
+    <span id="model" class="chip">On-device model: checking</span>
+    <span id="sync" class="chip"></span>
+    <nav><a href="https://github.com/sidharthnair7/DoorWatch#results">Results</a><a href="https://github.com/sidharthnair7/DoorWatch">Source</a></nav>
+  </header>
   <div id="alert" hidden></div>
-  <div id="sync" class="note"></div>
-  <div class="row">
-    <div>
-      <div id="cam"><div id="zoombox" hidden></div></div>
-      <p class="note">Zoom box: drag over the door so only that area is checked, like a doorbell's close-up. <button id="clearzoom">Whole frame</button></p>
-    </div>
-    <ol id="log" reversed></ol>
-  </div>
+  <main class="room">
+    <section class="feed">
+      <div class="frame"><div id="cam"><div id="zoombox" hidden></div></div><p class="frame-empty">Start watching, or play a clip of a real porch.</p></div>
+      <div class="tools">
+        <div class="group"><button id="watch" class="primary">Start watching</button><label class="button file">Play a clip<input id="clip" type="file" accept="video/*" /></label></div>
+        <div class="group"><button id="bell">Doorbell rang</button><button id="home">Coming home late</button></div>
+        <div class="group"><button id="pose">Person tracking: loading</button><button id="clearzoom">Whole frame</button><button id="dl">Download on-device model</button></div>
+      </div>
+      <p class="hint">Drag across the picture to check only the door area. Your webcam or a clip stands in for a doorbell camera, and the doorbell button stands in for a real bell.</p>
+    </section>
+    <aside class="side">
+      <div id="verdict" class="verdict NORMAL">Not watching</div>
+      <button id="silence" class="alarm-btn" hidden>Silence alarm</button>
+      <div id="status"></div>
+      <h2>What it saw</h2>
+      <ol id="log" reversed></ol>
+    </aside>
+  </main>
+  <section class="memory" id="memory-section" hidden>
+    <div class="memory-head"><h2>What it remembers</h2><p id="memory-note" class="hint"></p></div>
+    <div id="memory"></div>
+    <div id="memory-pick" class="memory-pick" hidden></div>
+  </section>
 `;
 
 const $ = <T extends HTMLElement>(sel: string) => document.querySelector<T>(sel)!;
@@ -80,16 +91,16 @@ const poseBtn = $<HTMLButtonElement>("#pose");
 poseBtn.addEventListener("click", async () => {
   if (pose.on) {
     pose.stop();
-    poseBtn.textContent = "Stick figure: off";
+    poseBtn.textContent = "Person tracking: off";
     return;
   }
-  poseBtn.textContent = "Stick figure: loading...";
+  poseBtn.textContent = "Person tracking: loading";
   try {
     await pose.start();
-    poseBtn.textContent = "Stick figure: on (on-device)";
+    poseBtn.textContent = "Person tracking: on";
   } catch (e) {
-    poseBtn.textContent = "Stick figure: off";
-    status.textContent = `Stick figure error: ${(e as Error).message}`;
+    poseBtn.textContent = "Person tracking: off";
+    status.textContent = `Person tracking error: ${(e as Error).message}`;
   }
 });
 // Tracking is on by default; the button turns it off.
@@ -175,21 +186,24 @@ function showAlert(verdict: Verdict, cloud: CloudReview | null, cloudTried: bool
       silenceBtn.hidden = true;
       addLog("family: it's fine", null);
       sendFeedback(id, "FINE");
+      memory.label(id, "FINE").catch(() => {});
     },
     onReal: () => {
       addLog("family: real, calling 911", null);
       sendFeedback(id, "REAL");
+      memory.label(id, "REAL").catch(() => {});
     },
   });
 }
 
 /** On a new flag: alarm first (works offline), then the cloud's second opinion, then sync. */
-async function onFlag(id: string, verdict: Verdict, decided?: CloudReview) {
-  if (!EVAL) alarm.start(); // the test run stays quiet
+async function onFlag(id: string, verdict: Verdict, decided?: CloudReview, quiet = false) {
+  if (!EVAL && !quiet) alarm.start(); // the test run stays quiet; a memory-softened flag chimes instead of the siren
+  if (quiet) addLog("Softer alert: like visits you marked fine before (no siren)", null);
   evalState.flagged = true;
   evalState.reasons = verdict.reasons;
   silenceBtn.hidden = false;
-  addLog(`🚨 flagged: ${verdict.reasons.join(", ")}`, null);
+  addLog(`Flagged: ${verdict.reasons.join(", ")}`, null);
   flagged = { id, verdict, cloud: null, status: "FLAGGED" };
   showAlert(verdict, null, false);
   queueFlagged();
@@ -242,7 +256,7 @@ async function onEpisode(e: Episode) {
     return;
   }
   if (!visitTouchedDoor(e.startedAt, e.endedAt)) return;
-  addLog("📦 checking the porch before vs after the visit (cloud)...", null);
+  addLog("Checking the porch before and after the visit (cloud)", null);
   let r = await checkPackage(reviewModel as unknown as ReviewModel, e);
   if (!r) {
     // Most likely the free-tier limit; wait once and retry.
@@ -255,7 +269,8 @@ async function onEpisode(e: Episode) {
   }
   const { answer, outcome } = r;
   evalState.porch = outcome;
-  addLog(`📦 porch check: before ${answer.packageBefore.toLowerCase()}, after ${answer.packageAfter.toLowerCase()}${answer.holdingBox ? ", box in hand" : ""} → ${outcome}`, null);
+  if (outcome === "THEFT" || outcome === "DELIVERY") lastPorch = outcome;
+  addLog(`Porch check: before ${answer.packageBefore.toLowerCase()}, after ${answer.packageAfter.toLowerCase()}${answer.holdingBox ? ", box in hand" : ""} → ${outcome}`, null);
   if (outcome === "THEFT") {
     const reasons = ["a package that was at the door was gone after they left (before/after check)"];
     const v: Verdict = { level: "FLAGGED", flagged: true, flaggedBy: "SIGNS", score: 90, signs: [], signsNeeded: 2, innocent: [], reasons };
@@ -266,7 +281,8 @@ async function onEpisode(e: Episode) {
     onFlag(crypto.randomUUID(), v, { verdict: "CONFIRMED", summary, report: summary });
   } else if (outcome === "UNSURE") {
     verdictBox.className = "verdict WATCHING";
-    verdictBox.innerHTML = `<b>👀 Check the porch</b> · the before/after check couldn't tell if a package left with them`;
+    document.body.dataset.state = "watch";
+    verdictBox.innerHTML = `<b>Check the porch</b><div class="reasons">The before and after check couldn't tell if a package left with them.</div>`;
   }
 }
 
@@ -284,6 +300,10 @@ setInterval(() => {
   if (episode) trackEpisode(episode);
 }, SNAP_EVERY_MS);
 $("#cam").appendChild(camera.element);
+// The frame shows a hint until there's a picture, then the live video.
+const frameEl = document.querySelector<HTMLDivElement>(".frame")!;
+camera.element.addEventListener("playing", () => frameEl.classList.add("live"));
+camera.element.addEventListener("emptied", () => { frameEl.classList.remove("live"); document.body.dataset.state = "idle"; });
 
 const modelStatus = $("#model");
 
@@ -327,7 +347,7 @@ $("#dl").addEventListener("click", async () => {
 
 $("#bell").addEventListener("click", () => {
   tracker.pressBell();
-  addLog("🔔 doorbell pressed", null);
+  addLog("Doorbell rang", null);
 });
 
 $("#home").addEventListener("click", () => {
@@ -350,12 +370,13 @@ watchBtn.addEventListener("click", async () => {
     watchBtn.textContent = "Start watching";
     verdictBox.textContent = "Not watching";
     verdictBox.className = "verdict NORMAL";
+    document.body.dataset.state = "idle";
     return;
   }
   await camera.start();
   watching = true;
   watchBtn.textContent = "Stop watching";
-  verdictBox.textContent = "Watching: no one at the door";
+  verdictBox.textContent = "All clear. No one at the door.";
   loop();
 });
 
@@ -365,11 +386,11 @@ $<HTMLInputElement>("#clip").addEventListener("change", async (e) => {
   alarm.unlock(); // the file picker click counts as a user gesture
   recorder.reset();
   await camera.startFile(file);
-  addLog(`▶ playing recorded clip: ${file.name}`, null);
+  addLog(`Playing clip: ${file.name}`, null);
   if (!watching) {
     watching = true;
     watchBtn.textContent = "Stop watching";
-    verdictBox.textContent = "Watching: no one at the door";
+    verdictBox.textContent = "All clear. No one at the door.";
     loop();
   }
 });
@@ -399,18 +420,75 @@ function describe(obs: FrameObservation): string {
 
 function showVerdict(v: Verdict) {
   if (v.level === "WATCHING") evalState.watched = true;
-  const label = v.level === "FLAGGED" ? "🚨 FLAGGED" : v.level === "WATCHING" ? "👀 Watching closely" : "✅ Normal";
-  const signs = `${v.signs.length}/${v.signsNeeded} signs`;
+  // The motion-light rule: the whole room changes with the verdict (see tokens.css).
+  document.body.dataset.state = v.level === "FLAGGED" ? "alarm" : v.level === "WATCHING" ? "watch" : "present";
+  const label = v.level === "FLAGGED" ? "Alarm" : v.level === "WATCHING" ? "Watching closely" : "Someone at the door";
+  const need = Math.max(v.signsNeeded, v.signs.length);
+  const pips = Array.from({ length: need }, (_, i) => `<i class="${i < v.signs.length ? "on" : ""}"></i>`).join("");
   verdictBox.className = `verdict ${v.level}`;
-  verdictBox.innerHTML = `<b>${label}</b> · score ${v.score} · ${signs}` +
-    (v.reasons.length ? `<div class="reasons">${v.reasons.join(" · ")}</div>` : "");
+  verdictBox.innerHTML = `<b>${label}</b><div class="signs" title="${v.signs.length} of ${v.signsNeeded} signs needed">${pips}<span>${v.signs.length} of ${v.signsNeeded} signs, score ${v.score}</span></div>` +
+    (v.reasons.length ? `<ul class="reasons">${v.reasons.map((r) => `<li>${r}</li>`).join("")}</ul>` : "");
 }
 
 /** One frame at a time: the next frame waits until the last answer is back, so calls never pile up. */
+// ---- Memory: the learning loop's store and its 3D view ----
+const memory = new MemoryStore();
+let memView: MemoryView | null = null;
+let lastSig: number[] = [];
+let lastVerdict: Verdict | null = null;
+let lastPorch: "THEFT" | "DELIVERY" | null = null;
+let lastChange: string | null = null;
+let visitQuiet = false;
+const escalated = new Set<string>();
+
+function visitStart(_id: string): number {
+  const first = tracker.observations.find((o) => o.personVisible);
+  return first ? Date.parse(first.capturedAt) : Date.now();
+}
+function visitSignature(v: Verdict): number[] {
+  const rangBell = v.innocent.some((i) => /bell/i.test(i));
+  return signature(tracker.observations, v, { rangBell, night: isNightAt(visitStart("")), porch: lastPorch });
+}
+function rememberVisit(id: string, v: Verdict, startedAt: number) {
+  if (EVAL) return; // the clip test never writes to live memory
+  const c = toCase(id, visitSignature(v), v, { startedAt, porch: lastPorch });
+  memory.put(c).then(() => addLog("Remembered this visit (9 behaviour numbers, no images)", null)).catch(() => {});
+  lastPorch = null;
+}
+
+const memorySection = $("#memory-section");
+const memoryNote = $("#memory-note");
+const memoryPick = $("#memory-pick");
+function showPick(c: Case | null) {
+  if (!c) { memoryPick.hidden = true; return; }
+  const when = new Date(c.startedAt).toLocaleString();
+  const label = c.label === "REAL" ? "You said it was real." : c.label === "FINE" ? "You said it was fine." : "Not labelled yet.";
+  memoryPick.hidden = false;
+  memoryPick.innerHTML = `<p><b>${when}</b>: ${describeCase(c).join(", ") || "one warning sign"}. ${label}</p>`;
+  if (c.source === "live") {
+    for (const [text, l] of [["It was fine", "FINE"], ["It was real", "REAL"]] as const) {
+      const b = document.createElement("button");
+      b.textContent = text;
+      b.onclick = () => memory.label(c.id, l).then(() => showPick(memory.get(c.id) ?? null));
+      memoryPick.appendChild(b);
+    }
+  }
+}
+memory.init().then(() => {
+  memorySection.hidden = false;
+  memView = new MemoryView($("#memory"));
+  memView.onSelect = showPick;
+  memView.setCases(memory.all());
+  memory.onChange(() => memView?.setCases(memory.all()));
+  memoryNote.textContent = memory.mode === "firestore"
+    ? "Each disc is a past visit with at least one warning sign, saved to Firestore for this browser as 9 behaviour numbers. Click one to label it. Labelled visits shape the next decision, inside fixed limits."
+    : `Each disc is a past visit with at least one warning sign, kept in this browser only (${memory.fallbackReason ?? "Firestore unavailable"}). Click one to label it.`;
+}).catch(() => {});
+
 async function loop() {
   while (watching) {
     if (camera.ended) {
-      addLog("■ clip finished", null);
+      addLog("Clip finished", null);
       // The last frame is still on screen: close any visit so the porch check runs on short clips too.
       const present = pose.on ? pose.people > 0 : (tracker.observations.at(-1)?.personVisible ?? false);
       const episode = recorder.finish({ jpeg: camera.grabJpeg(0.7, null), t: Date.now() }, present);
@@ -434,21 +512,42 @@ async function loop() {
         const u = tracker.add(obs);
         if (u.startedVisit) visitFrames = [];
         if (u.visitId && obs.personVisible) visitFrames.push(jpeg);
-        if (u.verdict) showVerdict(u.verdict);
+        let verdictNow = u.verdict;
+        if (verdictNow && u.visitId) {
+          // The learning loop: compare this visit with the closest ones the family has labelled.
+          const sig = visitSignature(verdictNow);
+          const mem = EVAL ? [] : memory.all(); // the clip test measures the rules alone; memory is measured offline
+          const a = adapt(verdictNow, sig, mem, memory.cfg, Date.now());
+          if (a.change && a.note && a.change !== lastChange) addLog(`Memory: ${a.note}`, null);
+          lastChange = a.change;
+          verdictNow = a.verdict;
+          visitQuiet = a.quiet;
+          lastSig = sig;
+          lastVerdict = verdictNow;
+          memView?.highlight(u.visitId, a.neighbours.map((c) => c.id));
+          if (a.change === "ESCALATED" && !escalated.has(u.visitId) && !u.newlyFlagged && !flagged) {
+            escalated.add(u.visitId);
+            onFlag(u.visitId, verdictNow);
+          }
+        }
+        if (verdictNow) showVerdict(verdictNow);
         // Label the tracked person with what the AI just saw; red once the visit is flagged or watched closely.
         pose.label = obs.personVisible
           ? { text: describe(obs).replace(/^person /, ""), alert: !!u.verdict && u.verdict.level !== "NORMAL" }
           : null;
-        if (u.newlyFlagged && u.visitId) onFlag(u.visitId, u.verdict!);
+        if (u.newlyFlagged && u.visitId) onFlag(u.visitId, verdictNow ?? u.verdict!, undefined, visitQuiet);
         if (u.endedVisit) {
           if (flagged && flagged.id === u.visitId) {
             queueFlagged(true);
             flagged = null;
           }
+          if (u.visitId && lastVerdict && lastVerdict.level !== "NORMAL") rememberVisit(u.visitId, lastVerdict, visitStart(u.visitId));
           visitFrames = [];
+          lastChange = null;
           addLog("visit ended", null);
           verdictBox.className = "verdict NORMAL";
-          verdictBox.textContent = "Watching: no one at the door";
+    document.body.dataset.state = "idle";
+          verdictBox.textContent = "All clear. No one at the door.";
         }
       }
       status.textContent = "";
@@ -498,6 +597,7 @@ async function runEval() {
   document.querySelector("#app")!.prepend(panel);
   const body = panel.querySelector("tbody")!;
   const rows: Record<string, string>[] = [];
+  const evalCases: EvalCase[] = [];
 
   for (const [i, c] of TEST_CLIPS.entries()) {
     const res = await fetch(`/local-clips/${c.file}`);
@@ -508,6 +608,7 @@ async function runEval() {
     recorder.reset();
     flagged = null;
     alertHost.hidden = true;
+    lastVerdict = null; lastSig = []; lastPorch = null;
     Object.assign(evalState, { flagged: false, watched: false, reasons: [], second: "", porch: "" });
     const input = $<HTMLInputElement>("#clip");
     const dt = new DataTransfer();
@@ -519,6 +620,7 @@ async function runEval() {
     for (let w = 0; (pendingPorchChecks > 0 || (evalState.flagged && !evalState.second)) && w < 90; w++) await sleep(1000); // porch check + second opinion
     const result = evalState.flagged ? "FLAGGED" : evalState.watched ? "WATCHED" : "NORMAL";
     const correct = c.truth === "SUSPICIOUS" ? result !== "NORMAL" : result !== "FLAGGED";
+    evalCases.push(toEvalCase(c.file, c.truth, lastVerdict ? lastSig : new Array(9).fill(0), lastVerdict ?? ({ level: "NORMAL", flagged: false, flaggedBy: null, score: 0, signs: [], signsNeeded: 2, innocent: [], reasons: [] } as Verdict)));
     const row = { n: String(i + 1), clip: c.file, note: c.note, truth: c.truth, result, porch: evalState.porch || "-", second: evalState.second || "-", why: evalState.reasons.join("; "), correct: correct ? "yes" : "no" };
     rows.push(row);
     const tr = document.createElement("tr");
@@ -537,7 +639,7 @@ async function runEval() {
   panel.querySelector("#evalsum")!.textContent = summary;
   console.log("DOORWATCH_EVAL", JSON.stringify({ summary, rows }));
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({ when: new Date().toISOString(), summary, rows }, null, 2)], { type: "application/json" }));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ when: new Date().toISOString(), summary, rows, evalCases }, null, 2)], { type: "application/json" }));
   a.download = "doorwatch-eval.json";
   a.textContent = "Download results (JSON)";
   panel.appendChild(a);

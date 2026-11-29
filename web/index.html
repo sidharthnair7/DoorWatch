@@ -4,10 +4,88 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <meta name="description" content="Doorwatch reads behaviour at your door, sounds an alarm inside when two signs add up, and lets your family decide. Everyday visits stay quiet." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&family=Overpass+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <title>Doorwatch</title>
   </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
+  <body class="landing">
+    <header class="top">
+      <a class="mark" href="/">Doorwatch</a>
+      <nav>
+        <a href="https://github.com/sidharthnair7/DoorWatch#results">Results</a>
+        <a href="https://github.com/sidharthnair7/DoorWatch">Source</a>
+        <a class="go" href="/app">Open the live demo</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="hero-copy">
+          <h1>It notices when someone at your door is checking the house, not just that someone is there.</h1>
+          <p class="lede">Doorwatch reads behaviour: lingering without ringing, trying the handle, going round the side, taking a package. When two signs add up, it sounds an alarm inside and asks your family what to do. Everyday visits stay quiet.</p>
+          <p class="actions">
+            <a class="go big" href="/app">Open the live demo</a>
+            <a class="quiet" href="#how">How it decides</a>
+          </p>
+        </div>
+
+        <figure class="porch" aria-label="A real porch theft, as Doorwatch judged it">
+          <div class="porch-frame">
+            <video src="/media/porch-theft.webm" autoplay muted loop playsinline preload="metadata"></video>
+          </div>
+          <figcaption>
+            <span class="verdict-line"><strong>Flagged.</strong> A package that was at the door was gone after they left. Second opinion agreed.</span>
+            <span class="credit">Real home-camera footage by Trevor Fiatal, CC BY 3.0, via Wikimedia Commons. Result from Doorwatch's automatic clip test.</span>
+          </figcaption>
+        </figure>
+      </section>
+
+      <section class="measured">
+        <p>Tested on 13 labelled clips through the real pipeline: <strong>no alarm on any of the 5 everyday visits</strong>, <strong>7 of 8 suspicious visits noticed</strong>, and <strong>both real single-camera porch thefts flagged</strong>. One miss, a 6-second clip too short for any sign. <a href="https://github.com/sidharthnair7/DoorWatch#results">See every clip and why</a></p>
+      </section>
+
+      <section class="how" id="how">
+        <h2>How it decides</h2>
+        <ol class="flow">
+          <li>
+            <h3>Finds the person</h3>
+            <p>A person detector runs on your device and follows each visitor with a box.</p>
+          </li>
+          <li>
+            <h3>Reads what they do</h3>
+            <p>Firebase AI Logic asks Gemini Nano on the device when Chrome has it, and Gemini in the cloud when it doesn't. Only behaviour, never appearance.</p>
+          </li>
+          <li>
+            <h3>Code decides</h3>
+            <p>Two different signs within five minutes, each seen twice in a row. A doorbell press, a drop-off or a coming-home tap raises the bar.</p>
+          </li>
+          <li>
+            <h3>Alarm in the house</h3>
+            <p>The siren runs on the device, so it still works with the internet down.</p>
+          </li>
+          <li>
+            <h3>Your family decides</h3>
+            <p>They get the frames, a second opinion and a fingerprinted incident report, then choose: it's fine, or call 911.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="wont">
+        <h2>What it won't do</h2>
+        <ul>
+          <li><strong>Judge how someone looks.</strong> No faces, clothing, skin, age or gender in any prompt. A masked visitor is judged on the lock they're picking, not the mask.</li>
+          <li><strong>Keep everyday visits.</strong> A visit with no warning sign is never stored or synced.</li>
+          <li><strong>Call 911 by itself.</strong> A person makes that call.</li>
+        </ul>
+        <p class="limits"><a href="https://github.com/sidharthnair7/DoorWatch#honest-limits">What it can't do yet</a></p>
+      </section>
+    </main>
+
+    <footer>
+      <p>Built for #BuildHybridAI 2026 with Firebase AI Logic. MIT licence. Demo footage credits are in the README.</p>
+    </footer>
+    <script type="module" src="/src/landing.ts"></script>
   </body>
 </html>
