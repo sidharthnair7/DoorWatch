@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+﻿import { describe, expect, it } from "vitest";
 import { VisitTracker, EMPTY_FRAMES_TO_END } from "./visit";
 import type { FrameObservation } from "./analyze";
 
@@ -9,7 +9,7 @@ function f(atSec: number, cues: Partial<FrameObservation> = {}): FrameObservatio
     capturedAt: new Date(NIGHT + atSec * 1000).toISOString(),
     personVisible: true,
     location: "DOOR",
-    carryingPackage: false,
+    carryingPackage: false, packageAction: "NONE", packageAtDoor: false,
     triedHandle: false,
     lookingInWindow: false,
     inferenceSource: "ON_DEVICE",
@@ -50,7 +50,7 @@ describe("VisitTracker", () => {
     const flags: boolean[] = [];
     for (let s = 0; s <= 30; s += 2) flags.push(t.add(f(s)).newlyFlagged);
     flags.push(t.add(f(32, { triedHandle: true })).newlyFlagged);
-    flags.push(t.add(f(34, { triedHandle: true })).newlyFlagged); // second handle frame confirms → flagged
+    flags.push(t.add(f(34, { triedHandle: true })).newlyFlagged); // second handle frame confirms â†’ flagged
     flags.push(t.add(f(36, { triedHandle: true })).newlyFlagged);
     flags.push(t.add(f(38, { triedHandle: true })).newlyFlagged);
     expect(flags.filter(Boolean).length).toBe(1);
@@ -94,5 +94,18 @@ describe("VisitTracker", () => {
     const t = new VisitTracker(ids);
     t.comingHomeFor(2 * 3600_000, NIGHT - 1000);
     expect(t.add(f(0)).verdict!.innocent).toContain("family said they're coming home late");
+  });
+
+  it("remembers a package at the door before the visit and flags when it is gone after", () => {
+    const t = new VisitTracker(ids);
+    t.add(f(0, { personVisible: false, packageAtDoor: true }));
+    t.add(f(2, { packageAtDoor: true }));
+    t.add(f(4, { packageAction: "PICKING_UP", packageAtDoor: true }));
+    t.add(f(6, { packageAction: "CARRYING", location: "AWAY" }));
+    let last = t.add(f(8, { personVisible: false }));
+    for (let i = 1; i < EMPTY_FRAMES_TO_END; i++) last = t.add(f(8 + i * 2, { personVisible: false }));
+    expect(last.endedVisit).toBe(true);
+    expect(last.verdict?.reasons).toContain("the package was gone after they left");
+    expect(last.verdict?.flagged).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 import { SyncQueue, toPayload, type EventPayload } from "./sync";
 import type { FrameObservation } from "./analyze";
 import type { Verdict } from "./rules";
@@ -63,7 +63,7 @@ describe("SyncQueue", () => {
 describe("toPayload", () => {
   const obs = (s: number, visible = true): FrameObservation => ({
     capturedAt: new Date(Date.UTC(2026, 10, 28, 6, 0, s)).toISOString(), personVisible: visible,
-    location: "DOOR", carryingPackage: false, triedHandle: false, lookingInWindow: false,
+    location: "DOOR", carryingPackage: false, packageAction: "NONE", packageAtDoor: false, triedHandle: false, lookingInWindow: false,
     inferenceSource: "ON_DEVICE", latencyMs: 1,
   });
   const verdict = { score: 75, reasons: ["tried the door handle", "at night"] } as Verdict;

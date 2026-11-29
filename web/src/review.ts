@@ -1,4 +1,4 @@
-import type { FrameObservation } from "./analyze";
+﻿import type { FrameObservation } from "./analyze";
 import type { Verdict } from "./rules";
 
 /** The minimal model surface the reviewer needs, so tests can pass a fake. */
@@ -19,7 +19,7 @@ export interface IncidentReport {
   ruleScore: number;
   reasons: string[];
   cloud: CloudReview | null;
-  timeline: { capturedAt: string; location: string; package: boolean; handle: boolean; window: boolean; ranOn: string }[];
+  timeline: { capturedAt: string; location: string; package: boolean; packageAction: string; handle: boolean; window: boolean; ranOn: string }[];
   frames: { index: number; sha256: string }[]; // fingerprints so anyone can check the frames weren't edited
 }
 
@@ -29,7 +29,9 @@ export function buildReviewPrompt(verdict: Verdict, timeline: readonly FrameObse
   const lines = timeline
     .filter((o) => o.personVisible)
     .map((o) => {
-      const cues = [o.carryingPackage && "package", o.triedHandle && "hand on handle", o.lookingInWindow && "looking in window"]
+      const pkg = o.packageAction === "PICKING_UP" ? "picking up a package" : o.packageAction === "PUTTING_DOWN" ? "putting down a package"
+        : o.packageAction === "CARRYING" ? "carrying a package" : null;
+      const cues = [pkg, o.triedHandle && "hand on handle", o.lookingInWindow && "looking in window"]
         .filter(Boolean).join(", ");
       return `- ${o.capturedAt}: at ${o.location}${cues ? " (" + cues + ")" : ""}`;
     });
@@ -39,8 +41,9 @@ The rules flagged it because: ${verdict.reasons.join("; ")}.
 Timeline from the on-device model:
 ${lines.join("\n")}
 The attached frames are from this visit.
+Check the packages too: compare the porch in the earliest and latest frames. If a package that was at the door is lifted and carried away, or is gone after the person leaves, without a bell press, that is package theft and counts as CONFIRMED. Setting a package down and leaving is a delivery.
 Reply as JSON with:
-- verdict: "CONFIRMED" if the behaviour looks like someone checking whether the home is empty or trying to get in, "DOWNGRADED" if there is an ordinary explanation (delivery, visitor, resident).
+- verdict: "CONFIRMED" if the behaviour looks like someone checking whether the home is empty trying to get in, or taking a package that is not theirs, "DOWNGRADED" if there is an ordinary explanation (a delivery being dropped off, a visitor, a resident going inside with their own parcel).
 - summary: one short sentence for the family.
 - report: a factual incident report (times, actions, where), no guesses about who the person is.`;
 }
@@ -115,7 +118,7 @@ export async function buildIncidentReport(
     reasons: verdict.reasons,
     cloud,
     timeline: timeline.filter((o) => o.personVisible).map((o) => ({
-      capturedAt: o.capturedAt, location: o.location, package: o.carryingPackage,
+      capturedAt: o.capturedAt, location: o.location, package: o.carryingPackage, packageAction: o.packageAction,
       handle: o.triedHandle, window: o.lookingInWindow, ranOn: o.inferenceSource,
     })),
     frames: await Promise.all(framesJpeg.map(async (f, index) => ({ index, sha256: await sha256Base64(f) }))),

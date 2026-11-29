@@ -1,7 +1,7 @@
-import type { FrameObservation } from "./analyze";
+﻿import type { FrameObservation } from "./analyze";
 import { evaluate, type Verdict } from "./rules";
 
-/** Frames in a row with no one visible before a visit counts as over (3 frames ≈ 6s). */
+/** Frames in a row with no one visible before a visit counts as over (3 frames â‰ˆ 6s). */
 export const EMPTY_FRAMES_TO_END = 3;
 
 export interface VisitUpdate {
@@ -22,6 +22,8 @@ export class VisitTracker {
   private emptyRun = 0;
   private flaggedThisVisit = false;
   private visitId: string | null = null;
+  private packageInLastEmptyFrame?: boolean; // what the porch looked like just before someone arrived
+  private packageBeforeVisit?: boolean;
   lastFlaggedVisitEnd?: number;
   comingHomeUntil?: number;
 
@@ -51,6 +53,7 @@ export class VisitTracker {
     const inVisit = this.visitId !== null;
 
     if (!inVisit && !o.personVisible) {
+      this.packageInLastEmptyFrame = o.packageAtDoor;
       return { visitId: null, verdict: null, startedVisit: false, endedVisit: false, newlyFlagged: false };
     }
 
@@ -61,6 +64,7 @@ export class VisitTracker {
       this.bellPresses = this.bellPresses.filter((t) => Date.parse(o.capturedAt) - t < 60_000); // a press just before they appeared counts
       this.flaggedThisVisit = false;
       this.emptyRun = 0;
+      this.packageBeforeVisit = this.packageInLastEmptyFrame;
       startedVisit = true;
     }
 
@@ -74,6 +78,7 @@ export class VisitTracker {
       comingHomeUntil: this.comingHomeUntil,
       lastFlaggedVisitEnd: this.lastFlaggedVisitEnd,
       ended: endedVisit,
+      packageBeforeVisit: this.packageBeforeVisit,
     });
 
     const newlyFlagged = verdict.flagged && !this.flaggedThisVisit;
@@ -84,6 +89,7 @@ export class VisitTracker {
       if (this.flaggedThisVisit) this.lastFlaggedVisitEnd = Date.parse(o.capturedAt);
       this.visitId = null;
       this.bellPresses = [];
+      this.packageInLastEmptyFrame = o.packageAtDoor;
     }
     return { visitId, verdict, startedVisit, endedVisit, newlyFlagged };
   }

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Every number the rules use, in one place, so they can be tuned while testing.
  * Points are a backup. The main trigger is "two different signs within a window".
  */
@@ -6,7 +6,7 @@ export const RULES = {
   // Main trigger: different kinds of suspicious sign, confirmed within this window.
   signWindowMs: 5 * 60 * 1000,
   signsNeeded: 2,
-  signsNeededWithInnocentSign: 3, // package, bell or a "coming home late" tap raises the bar
+  signsNeededWithInnocentSign: 3, // a drop-off, bell or a "coming home late" tap raises the bar
 
   // A frame-based sign must show up in this many frames in a row to count.
   framesToConfirm: 2,
@@ -34,7 +34,9 @@ export const RULES = {
     night: 10,
     straightIn: -40,
     comingHome: -30,
-    package: -20,
+    tookPackage: 40,  // seen picking up a package: a sign on its own
+    packageGone: 30,  // a package at the door before the visit was gone after it
+    dropOff: -20,     // seen putting a package down (courier), or one appeared
     bell: -15,
   },
   watchAt: 40,

@@ -9,9 +9,21 @@ import { reviewVisit, type CloudReview, type ReviewModel } from "./review";
 import { alertContent, renderAlert } from "./alert";
 import { SyncQueue, httpSender, toPayload, type EventPayload } from "./sync";
 import { PoseOverlay } from "./pose";
+import { checkPackage, EpisodeRecorder, pickDuring, type Episode } from "./verdict";
 
 const FRAME_EVERY_MS = 2000;
 const SYNC_EVERY_MS = 30_000;
+/** Free tier allows 15 cloud calls a minute; one frame every 5 s leaves room for the second opinion. */
+const CLOUD_FRAME_EVERY_MS = 5000;
+let lastRanInCloud = true;
+
+/** If the error is a 429 rate limit, how long Google asked us to wait (ms); otherwise null. */
+export function rateLimitDelayMs(message: string): number | null {
+  if (!/\b429\b|quota|rate limit/i.test(message)) return null;
+  const m = message.match(/retry in ([\d.]+)\s*s/i) ?? message.match(/"retryDelay":"(\d+)s"/);
+  const secs = m ? parseFloat(m[1]) : 30;
+  return Math.min(60_000, Math.ceil(secs + 1) * 1000);
+}
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
 const COMING_HOME_MS = 2 * 60 * 60 * 1000;
 
@@ -24,7 +36,7 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
     <label class="file">Play a recorded clip <input id="clip" type="file" accept="video/*" /></label>
     <button id="bell">🔔 Doorbell pressed</button>
     <button id="home">Coming home late (2h)</button>
-    <button id="pose">Stick figure: off</button>
+    <button id="pose">Stick figure: loading...</button>
     <button id="silence" hidden>Silence alarm</button>
   </div>
   <div id="model" class="note">On-device model: checking...</div>
@@ -47,7 +59,8 @@ const verdictBox = $("#verdict");
 const log = $<HTMLOListElement>("#log");
 const silenceBtn = $<HTMLButtonElement>("#silence");
 
-const camera = new Camera();
+// 768 px frames: small details like a hand on a box survive, still well under the model's image limit.
+const camera = new Camera(768);
 const tracker = new VisitTracker();
 const alarm = new Alarm();
 const alertHost = $("#alert");
@@ -75,6 +88,8 @@ poseBtn.addEventListener("click", async () => {
     status.textContent = `Stick figure error: ${(e as Error).message}`;
   }
 });
+// Tracking is on by default; the button turns it off.
+poseBtn.click();
 const zoomBox = $("#zoombox");
 let dragStart: { x: number; y: number } | null = null;
 let manualZoom: { x: number; y: number; w: number; h: number } | null = null;
@@ -182,6 +197,64 @@ async function onFlag(id: string, verdict: Verdict) {
   showAlert(verdict, cloud, true);
   queueFlagged();
 }
+
+// ---- Before/after package check: one frame a second, one cloud call when someone leaves ----
+const recorder = new EpisodeRecorder();
+const SNAP_EVERY_MS = 1000;
+
+/** Only spend a cloud call if this visit came near the door or a package showed up in the cues. */
+function visitTouchedDoor(from: number, to: number): boolean {
+  return tracker.observations.some((o) => {
+    const t = Date.parse(o.capturedAt);
+    return t >= from - 5000 && t <= to && (o.location === "DOOR" || o.packageAction !== "NONE" || o.packageAtDoor);
+  });
+}
+
+async function onEpisode(e: Episode) {
+  if (!e.before) {
+    addLog("package check skipped: someone was already there when watching started", null);
+    return;
+  }
+  if (!visitTouchedDoor(e.startedAt, e.endedAt)) return;
+  addLog("📦 checking the porch before vs after the visit (cloud)...", null);
+  let r = await checkPackage(reviewModel as unknown as ReviewModel, e);
+  if (!r) {
+    // Most likely the free-tier limit; wait once and retry.
+    await new Promise((res) => setTimeout(res, 20_000));
+    r = await checkPackage(reviewModel as unknown as ReviewModel, e);
+  }
+  if (!r) {
+    addLog("package check unavailable (offline or busy)", null);
+    return;
+  }
+  const { answer, outcome } = r;
+  addLog(`📦 porch check: before ${answer.packageBefore.toLowerCase()}, after ${answer.packageAfter.toLowerCase()}${answer.holdingBox ? ", box in hand" : ""} → ${outcome}`, null);
+  if (outcome === "THEFT") {
+    const reasons = ["a package that was at the door was gone after they left (before/after check)"];
+    const v: Verdict = { level: "FLAGGED", flagged: true, flaggedBy: "SIGNS", score: 90, signs: [], signsNeeded: 2, innocent: [], reasons };
+    visitFrames = [e.before.jpeg, ...pickDuring(e.during).map((s) => s.jpeg), e.after.jpeg];
+    showVerdict(v);
+    pose.label = { text: "took a package", alert: true };
+    onFlag(crypto.randomUUID(), v);
+  } else if (outcome === "UNSURE") {
+    verdictBox.className = "verdict WATCHING";
+    verdictBox.innerHTML = `<b>👀 Check the porch</b> · the before/after check couldn't tell if a package left with them`;
+  }
+}
+
+let seenCuts = 0;
+setInterval(() => {
+  if (!watching || !camera.element.videoWidth || camera.element.paused) return;
+  // A camera cut means a different view of the porch, so before/after from different cameras can't be compared.
+  if (pose.cuts !== seenCuts) {
+    seenCuts = pose.cuts;
+    recorder.reset();
+    addLog("camera view changed: tracking and the porch check restart", null);
+  }
+  const present = pose.on ? pose.people > 0 : (tracker.observations.at(-1)?.personVisible ?? false);
+  const episode = recorder.push({ jpeg: camera.grabJpeg(0.7, null), t: Date.now() }, present);
+  if (episode) onEpisode(episode);
+}, SNAP_EVERY_MS);
 $("#cam").appendChild(camera.element);
 
 const modelStatus = $("#model");
@@ -262,6 +335,7 @@ $<HTMLInputElement>("#clip").addEventListener("change", async (e) => {
   const file = (e.target as HTMLInputElement).files?.[0];
   if (!file) return;
   alarm.unlock(); // the file picker click counts as a user gesture
+  recorder.reset();
   await camera.startFile(file);
   addLog(`▶ playing recorded clip: ${file.name}`, null);
   if (!watching) {
@@ -287,7 +361,8 @@ function addLog(text: string, obs: FrameObservation | null) {
 function describe(obs: FrameObservation): string {
   if (!obs.personVisible) return "no one";
   const flags = [
-    obs.carryingPackage && "package",
+    obs.packageAction !== "NONE" && obs.packageAction.toLowerCase().replace("_", " ") + " package",
+    obs.packageAtDoor && "package at door",
     obs.triedHandle && "hand on handle",
     obs.lookingInWindow && "looking in window",
   ].filter(Boolean).join(", ");
@@ -327,6 +402,10 @@ async function loop() {
         if (u.startedVisit) visitFrames = [];
         if (u.visitId && obs.personVisible) visitFrames.push(jpeg);
         if (u.verdict) showVerdict(u.verdict);
+        // Label the tracked person with what the AI just saw; red once the visit is flagged or watched closely.
+        pose.label = obs.personVisible
+          ? { text: describe(obs).replace(/^person /, ""), alert: !!u.verdict && u.verdict.level !== "NORMAL" }
+          : null;
         if (u.newlyFlagged && u.visitId) onFlag(u.visitId, u.verdict!);
         if (u.endedVisit) {
           if (flagged && flagged.id === u.visitId) {
@@ -340,10 +419,20 @@ async function loop() {
         }
       }
       status.textContent = "";
+      lastRanInCloud = obs?.inferenceSource !== "ON_DEVICE";
     } catch (e) {
-      status.textContent = `Frame error: ${(e as Error).message}`;
+      const msg = (e as Error).message;
+      const backoff = rateLimitDelayMs(msg);
+      if (backoff !== null) {
+        status.textContent = `Cloud is busy (free-tier limit). Pausing ${Math.round(backoff / 1000)} s, then continuing.`;
+        await new Promise((r) => setTimeout(r, backoff));
+        continue;
+      }
+      status.textContent = `Frame error: ${msg}`;
     }
-    const wait = FRAME_EVERY_MS - (performance.now() - started);
+    // On-device frames are free and fast; cloud frames are spaced out to stay inside the free tier.
+    const every = lastRanInCloud ? CLOUD_FRAME_EVERY_MS : FRAME_EVERY_MS;
+    const wait = every - (performance.now() - started);
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   }
 }

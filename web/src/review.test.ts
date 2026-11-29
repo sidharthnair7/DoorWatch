@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+﻿import { describe, expect, it, vi } from "vitest";
 import { buildIncidentReport, buildReviewPrompt, parseReview, pickFrames, reviewVisit, sha256Base64 } from "./review";
 import type { FrameObservation } from "./analyze";
 import type { Verdict } from "./rules";
@@ -6,11 +6,17 @@ import type { Verdict } from "./rules";
 const verdict = { score: 85, reasons: ["stayed over 30 seconds without ringing", "tried the door handle"] } as Verdict;
 const obs = (s: number, cues: Partial<FrameObservation> = {}): FrameObservation => ({
   capturedAt: new Date(Date.UTC(2026, 10, 28, 6, 0, s)).toISOString(), personVisible: true, location: "DOOR",
-  carryingPackage: false, triedHandle: false, lookingInWindow: false, inferenceSource: "ON_DEVICE", latencyMs: 1, ...cues,
+  carryingPackage: false, packageAction: "NONE", packageAtDoor: false, triedHandle: false, lookingInWindow: false, inferenceSource: "ON_DEVICE", latencyMs: 1, ...cues,
 });
 const JPEG = btoa("fake-jpeg-bytes");
 
 describe("buildReviewPrompt", () => {
+  it("asks about package theft and names the package action per frame", () => {
+    const p = buildReviewPrompt(verdict, [obs(0, { packageAction: "PICKING_UP", carryingPackage: true })]);
+    expect(p).toContain("picking up a package");
+    expect(p).toContain("package theft");
+  });
+
   it("tells the model to judge behaviour, never appearance", () => {
     const p = buildReviewPrompt(verdict, [obs(0)]);
     expect(p).toMatch(/never describe or use appearance/i);

@@ -13,3 +13,4 @@ backend/frames/
 *.iml
 web/public/local-clips/
 .claude/
+web/.firebase/

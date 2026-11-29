@@ -1,4 +1,4 @@
-import { initializeApp } from "firebase/app";
+﻿import { initializeApp } from "firebase/app";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "firebase/app-check";
 import { getAI, getGenerativeModel, GoogleAIBackend, InferenceMode, Schema } from "firebase/ai";
 
@@ -24,6 +24,7 @@ const ai = getAI(app, { backend: new GoogleAIBackend() });
 
 /** The behaviour questions, as JSON. Never asks about appearance. */
 const locations = ["DOOR", "SIDE", "AWAY", "UNKNOWN"];
+const packageActions = ["NONE", "PUTTING_DOWN", "PICKING_UP", "CARRYING"];
 
 // On-device (Chrome's Prompt API) takes a plain JSON Schema.
 const onDeviceSchema = {
@@ -31,11 +32,12 @@ const onDeviceSchema = {
   properties: {
     personVisible: { type: "boolean" },
     location: { type: "string", enum: locations },
-    carryingPackage: { type: "boolean" },
+    packageAction: { type: "string", enum: packageActions },
+    packageAtDoor: { type: "boolean" },
     triedHandle: { type: "boolean" },
     lookingInWindow: { type: "boolean" },
   },
-  required: ["personVisible", "location", "carryingPackage", "triedHandle", "lookingInWindow"],
+  required: ["personVisible", "location", "packageAction", "packageAtDoor", "triedHandle", "lookingInWindow"],
 };
 
 // Cloud takes the Firebase Schema builder.
@@ -43,7 +45,8 @@ const cloudSchema = Schema.object({
   properties: {
     personVisible: Schema.boolean(),
     location: Schema.enumString({ enum: locations }),
-    carryingPackage: Schema.boolean(),
+    packageAction: Schema.enumString({ enum: packageActions }),
+    packageAtDoor: Schema.boolean(),
     triedHandle: Schema.boolean(),
     lookingInWindow: Schema.boolean(),
   },
