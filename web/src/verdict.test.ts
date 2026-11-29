@@ -33,6 +33,22 @@ describe("EpisodeRecorder", () => {
     expect(e.during.length).toBeLessThanOrEqual(21);
     expect(e.during[e.during.length - 1].t).toBe(120_000);
   });
+  it("a clip that ends right after they leave still closes the visit", () => {
+    const r = new EpisodeRecorder();
+    r.push(snap(0), false);
+    r.push(snap(1000), true);
+    r.push(snap(2000), false); // left, but the clip ends before GONE_AFTER_MS
+    const e = r.finish(snap(2500), false)!;
+    expect(e.before!.t).toBe(0);
+    expect(e.after.t).toBe(2500);
+  });
+  it("a clip that ends with the person still there doesn't close the visit", () => {
+    const r = new EpisodeRecorder();
+    r.push(snap(0), false);
+    r.push(snap(1000), true);
+    expect(r.finish(snap(2000), true)).toBeNull();
+  });
+
   it("someone already there when watching starts has no BEFORE frame", () => {
     const r = new EpisodeRecorder();
     r.push(snap(0), true);

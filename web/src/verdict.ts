@@ -52,6 +52,17 @@ export class EpisodeRecorder {
     return null;
   }
 
+  /**
+   * The video ended (a recorded clip). If someone came and the last frame shows the porch empty,
+   * close the visit now instead of waiting for GONE_AFTER_MS of footage that will never come.
+   */
+  finish(lastSnap: Snap, personPresent: boolean): Episode | null {
+    if (!this.current || personPresent) return null;
+    const e: Episode = { before: this.current.before, during: this.current.during, after: lastSnap, startedAt: this.current.startedAt, endedAt: lastSnap.t };
+    this.current = null;
+    return e;
+  }
+
   /** Clears everything (e.g. a new clip or a camera cut). */
   reset(): void {
     this.lastEmpty = null;
