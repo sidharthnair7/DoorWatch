@@ -11,3 +11,5 @@ backend/src/main/resources/application-local.properties
 backend/frames/
 .idea/
 *.iml
+web/public/local-clips/
+.claude/

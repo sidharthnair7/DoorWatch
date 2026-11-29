@@ -53,11 +53,26 @@ const cloudSchema = Schema.object({
 export const frameModel = getGenerativeModel(ai, {
   mode: InferenceMode.PREFER_ON_DEVICE,
   onDeviceParams: {
-    createOptions: { expectedInputs: [{ type: "image" }] },
+    createOptions: {
+      expectedInputs: [{ type: "image" }],
+      expectedOutputs: [{ type: "text", languages: ["en"] }],
+    },
     promptOptions: { responseConstraint: onDeviceSchema },
   },
   inCloudParams: {
     model: "gemini-3.5-flash-lite",
     generationConfig: { responseMimeType: "application/json", responseSchema: cloudSchema },
+  },
+});
+
+/**
+ * The second opinion on a flagged visit. Cloud only: it looks at several frames together
+ * and writes the incident report, which is the part the bigger model does better.
+ */
+export const reviewModel = getGenerativeModel(ai, {
+  mode: InferenceMode.ONLY_IN_CLOUD,
+  inCloudParams: {
+    model: "gemini-3.5-flash-lite",
+    generationConfig: { responseMimeType: "application/json" },
   },
 });
