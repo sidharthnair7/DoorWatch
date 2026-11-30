@@ -6,7 +6,7 @@ Built for the **#BuildHybridAI 2026** hackathon (Firebase AI Logic hybrid infere
 
 **Live demo:** https://doorwatch-24459.web.app (the web app only). The Spring Boot backend runs locally. When it isn't reachable, flagged visits wait in an offline queue in the browser.
 
-<!-- ON-DEVICE PROOF: fill in after test -->
+> **On-device status, honestly:** the code prefers Gemini Nano on the device (`InferenceMode.PREFER_ON_DEVICE`). On the demo machine, Chrome's on-device model never finished installing, so the demo frames ran in the cloud through the same code path. The app shows Chrome's own availability answer on screen. The person tracker, the rules and the alarm always run on the device.
 
 ---
 
@@ -216,7 +216,7 @@ In development the app prints an App Check debug token in the console; add it un
 
 ## Tests
 
-**Web: 148 tests in 10 files, all passing** (`cd web && npm test`, Vitest).
+**Web: 205 tests in 15 files, all passing** (`cd web && npm test`, Vitest).
 
 | File | Tests | What it covers |
 |---|---|---|
@@ -289,7 +289,7 @@ The clips are not in this repo. One Wikimedia clip shows a doorbell camera's log
 - **Package theft is detected as the person leaves**, not while they reach for it, because the porch check needs the AFTER frame.
 - **Multi-camera montage clips reset the porch check at each cut**, so a theft split across two camera angles can be missed.
 - When Gemini Nano isn't available, every frame goes to the cloud model. That is a privacy cost as well as a rate limit.
-- **Accuracy on the demo clips is pending** (see Results). Until it is measured, treat the rules as the safety net, not the model.
+- **Accuracy is measured on only 13 clips** (see Results). That is a small sample; treat the rules as the safety net, not the model.
 - Point the camera at your own door. Avoid capturing the sidewalk or a neighbour's property.
 
 ## License

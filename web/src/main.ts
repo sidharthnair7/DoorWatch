@@ -11,6 +11,7 @@ import { SyncQueue, httpSender, toPayload, type EventPayload } from "./sync";
 import { PoseOverlay } from "./pose";
 import { MemoryStore } from "./memoryStore";
 import { MemoryView } from "./memoryView";
+import sampleCases from "./__fixtures__/eval-cases.json";
 import { adapt } from "./adapt";
 import { describeCase, isNightAt, signature, toCase, toEvalCase, type Case, type EvalCase } from "./memory";
 import { checkPackage, EpisodeRecorder, pickDuring, type Episode } from "./verdict";
@@ -45,9 +46,11 @@ document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
   <div id="alert" hidden></div>
   <main class="room">
     <section class="feed">
-      <div class="frame"><div id="cam"><div id="zoombox" hidden></div></div><p class="frame-empty">Start watching, or play a clip of a real porch.</p></div>
+      <div class="frame"><div id="cam"><div id="zoombox" hidden></div></div><p class="frame-empty"><span>Press <b>Play the porch theft clip</b> to see it flag a real theft, or use your webcam.</span></p></div>
       <div class="tools">
-        <div class="group"><button id="watch" class="primary">Start watching</button><label class="button file">Play a clip<input id="clip" type="file" accept="video/*" /></label></div>
+        <div class="group"><button id="sample" class="primary">Play the porch theft clip</button><button id="watch">Use my webcam</button><label class="button file">Play my own clip<input id="clip" type="file" accept="video/*" /></label></div>
+      </div>
+      <div class="tools quiet">
         <div class="group"><button id="bell">Doorbell rang</button><button id="home">Coming home late</button></div>
         <div class="group"><button id="pose">Person tracking: loading</button><button id="clearzoom">Whole frame</button><button id="dl">Download on-device model</button></div>
       </div>
@@ -311,18 +314,18 @@ const modelStatus = $("#model");
 async function showModelAvailability() {
   const lm = (globalThis as any).LanguageModel;
   if (!lm) {
-    modelStatus.textContent = "On-device model: not available in this browser, so every frame runs in the cloud.";
+    modelStatus.textContent = "Cloud mode: Gemini Nano isn't available in this browser";
     return;
   }
   try {
     const a = await lm.availability({ expectedInputs: [{ type: "image" }], expectedOutputs: [{ type: "text", languages: ["en"] }] });
     const words: Record<string, string> = {
-      available: "ready, frames run on this device",
-      downloadable: "not downloaded yet (click Download), frames run in the cloud meanwhile",
-      downloading: "Chrome is still downloading it, frames run in the cloud meanwhile",
-      unavailable: "this device can't run it, so every frame runs in the cloud",
+      available: "On-device mode: Gemini Nano is ready, frames run on this device",
+      downloadable: "Cloud mode: Gemini Nano can be downloaded (Download on-device model)",
+      downloading: "Cloud mode: Chrome is downloading Gemini Nano",
+      unavailable: "Cloud mode: Gemini Nano isn't available on this device",
     };
-    modelStatus.textContent = `On-device model: ${words[a] ?? a}`;
+    modelStatus.textContent = words[a] ?? `On-device model: ${a}`;
   } catch (e) {
     modelStatus.textContent = `On-device model: check failed (${(e as Error).message})`;
   }
@@ -330,7 +333,7 @@ async function showModelAvailability() {
 showModelAvailability();
 // Chrome can sit at "100%" while it finishes installing in the background, so keep re-checking.
 setInterval(() => {
-  if (!modelStatus.textContent?.includes("ready")) showModelAvailability();
+  if (!modelStatus.textContent?.includes("is ready")) showModelAvailability();
 }, 15000);
 
 $("#dl").addEventListener("click", async () => {
@@ -367,7 +370,7 @@ watchBtn.addEventListener("click", async () => {
   if (watching) {
     watching = false;
     camera.stop();
-    watchBtn.textContent = "Start watching";
+    watchBtn.textContent = "Use my webcam";
     verdictBox.textContent = "Not watching";
     verdictBox.className = "verdict NORMAL";
     document.body.dataset.state = "idle";
@@ -380,10 +383,8 @@ watchBtn.addEventListener("click", async () => {
   loop();
 });
 
-$<HTMLInputElement>("#clip").addEventListener("change", async (e) => {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  alarm.unlock(); // the file picker click counts as a user gesture
+async function playClip(file: File) {
+  alarm.unlock(); // the click counts as a user gesture
   recorder.reset();
   await camera.startFile(file);
   addLog(`Playing clip: ${file.name}`, null);
@@ -392,6 +393,28 @@ $<HTMLInputElement>("#clip").addEventListener("change", async (e) => {
     watchBtn.textContent = "Stop watching";
     verdictBox.textContent = "All clear. No one at the door.";
     loop();
+  }
+}
+
+$<HTMLInputElement>("#clip").addEventListener("change", async (e) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (file) await playClip(file);
+});
+
+// One click for judges: a real porch theft (Trevor Fiatal, CC BY 3.0), served with the site.
+const sampleBtn = $<HTMLButtonElement>("#sample");
+sampleBtn.addEventListener("click", async () => {
+  sampleBtn.disabled = true;
+  sampleBtn.textContent = "Loading clip...";
+  try {
+    const res = await fetch("/media/porch-theft.webm");
+    if (!res.ok) throw new Error(`clip not found (${res.status})`);
+    await playClip(new File([await res.blob()], "porch-theft.webm", { type: "video/webm" }));
+  } catch (e) {
+    status.textContent = `Couldn't load the sample clip: ${(e as Error).message}`;
+  } finally {
+    sampleBtn.disabled = false;
+    sampleBtn.textContent = "Play the porch theft clip";
   }
 });
 
@@ -456,6 +479,17 @@ function rememberVisit(id: string, v: Verdict, startedAt: number) {
   lastPorch = null;
 }
 
+const SAMPLE_CASES: Case[] = (sampleCases as EvalCase[]).map((e) => ({
+  id: e.file.replace(/\.(webm|mp4)$/, ""),
+  sig: e.sig,
+  level: e.verdict.level,
+  flaggedBy: e.verdict.flaggedBy ?? null,
+  score: e.verdict.score ?? 0,
+  signs: e.verdict.signs ?? [],
+  label: e.truth === "SUSPICIOUS" ? "REAL" : "FINE",
+  startedAt: Date.parse("2026-11-29T20:44:00Z"),
+  source: "test",
+}));
 const memorySection = $("#memory-section");
 const memoryNote = $("#memory-note");
 const memoryPick = $("#memory-pick");
@@ -478,11 +512,18 @@ memory.init().then(() => {
   memorySection.hidden = false;
   memView = new MemoryView($("#memory"));
   memView.onSelect = showPick;
-  memView.setCases(memory.all());
-  memory.onChange(() => memView?.setCases(memory.all()));
-  memoryNote.textContent = memory.mode === "firestore"
+  const liveNote = memory.mode === "firestore"
     ? "Each disc is a past visit with at least one warning sign, saved to Firestore for this browser as 9 behaviour numbers. Click one to label it. Labelled visits shape the next decision, inside fixed limits."
     : `Each disc is a past visit with at least one warning sign, kept in this browser only (${memory.fallbackReason ?? "Firestore unavailable"}). Click one to label it.`;
+  // A new visitor has no visits yet: show the 13 labelled test clips (ringed) so the field isn't empty.
+  const sampleNote = "Nothing remembered in this browser yet, so this shows the 13 labelled test clips (ringed): red were real, green were fine. Your own visits replace them as they come in.";
+  const refresh = () => {
+    const live = memory.all();
+    memView?.setCases(live.length ? live : SAMPLE_CASES);
+    memoryNote.textContent = live.length ? liveNote : sampleNote;
+  };
+  refresh();
+  memory.onChange(refresh);
 }).catch(() => {});
 
 async function loop() {
@@ -495,7 +536,7 @@ async function loop() {
       if (episode) trackEpisode(episode);
       watching = false;
       camera.stop();
-      watchBtn.textContent = "Start watching";
+      watchBtn.textContent = "Use my webcam";
       break;
     }
     const started = performance.now();
@@ -504,7 +545,7 @@ async function loop() {
       const box = manualZoom ?? (pose.on ? pose.box : null);
       const jpeg = camera.grabJpeg(0.7, box);
       const obs = await analyzeFrame(jpeg);
-      const zoomTag = manualZoom ? " · your zoom box" : box ? " · auto-zoomed on person" : "";
+      const zoomTag = manualZoom ? ", your zoom box" : box ? ", auto-zoomed on person" : "";
       if (!obs) {
         addLog("unreadable answer, frame skipped", null);
       } else {

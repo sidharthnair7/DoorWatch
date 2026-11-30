@@ -20,7 +20,7 @@ export function alertContent(verdict: Verdict, cloud: CloudReview | null, cloudT
       : "Checking with a second opinion...";
   return {
     title: cloud?.verdict === "DOWNGRADED" ? "Someone at the door (probably fine)" : "Someone at the door is acting suspiciously",
-    why: verdict.reasons.join(" · "),
+    why: verdict.reasons.join("; "),
     secondOpinion,
     offline,
   };

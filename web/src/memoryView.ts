@@ -19,11 +19,11 @@ import { describeCase, SIG, type Case } from "./memory";
 export const FIELD = { width: 16, height: 8, depth: 8 } as const;
 
 export const COLORS = {
-  REAL: "#F0524F",
-  FINE: "#5FA37A",
-  UNLABELLED: "#E0A93B",
+  REAL: "#ef5a4c",
+  FINE: "#6faf86",
+  UNLABELLED: "#f0b254",
   ring: "#7A7D85",
-  background: "#14161A",
+  background: "#18202b",
   axis: "#3A3F48",
   grid: "#23272E",
   link: "#E8E6E1",
@@ -106,10 +106,12 @@ function shortId(id: string): string {
 
 function labelWords(c: Case): string {
   const answer = c.label === "REAL" ? "you confirmed it was real" : c.label === "FINE" ? "you marked it fine" : "not labelled yet";
-  return c.source === "test" ? `${answer} · test clip` : answer;
+  return c.source === "test" ? `${answer} (test clip)` : answer;
 }
 
 export class MemoryView {
+  private onScreen = true;
+  private visibility: IntersectionObserver | null = null;
   /** Called when a disc is clicked, or with null when the selection is cleared. */
   onSelect: ((c: Case | null) => void) | null = null;
 
@@ -199,7 +201,7 @@ export class MemoryView {
     this.empty.textContent = "No remembered visits yet. Flagged and watched visits appear here once they're stored.";
     this.legend = this.overlay({
       position: "absolute", left: "10px", bottom: "8px", display: "flex", flexWrap: "wrap", gap: "4px 12px", pointerEvents: "none",
-      color: COLORS.text, font: "11px/1.4 'IBM Plex Mono', ui-monospace, monospace",
+      color: COLORS.text, font: "11px/1.4 'Overpass Mono', ui-monospace, monospace",
     });
     for (const [text, color, ring] of [["real", COLORS.REAL, false], ["fine", COLORS.FINE, false], ["not labelled", COLORS.UNLABELLED, false], ["test clip", "transparent", true]] as const) {
       const item = document.createElement("span");
@@ -220,6 +222,9 @@ export class MemoryView {
 
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(host);
+    // Don't draw while the field is scrolled out of view: it would compete with person tracking.
+    this.visibility = new IntersectionObserver(([e]) => { this.onScreen = e.isIntersecting; });
+    this.visibility.observe(host);
     this.resize();
     this.raf = requestAnimationFrame(this.tick);
   }
@@ -263,6 +268,7 @@ export class MemoryView {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
     this.resizeObserver.disconnect();
+    this.visibility?.disconnect();
     const canvas = this.renderer.domElement;
     canvas.removeEventListener("pointerdown", this.onPointerDown);
     canvas.removeEventListener("click", this.onClick);
@@ -322,7 +328,7 @@ export class MemoryView {
       el.textContent = text;
       Object.assign(el.style, {
         color: main ? COLORS.ink : COLORS.text,
-        font: `${main ? 12 : 11}px/1.2 'IBM Plex Mono', ui-monospace, monospace`,
+        font: `${main ? 12 : 11}px/1.2 'Overpass Mono', ui-monospace, monospace`,
         letterSpacing: "0.02em",
         whiteSpace: "nowrap",
         opacity: main ? "0.9" : "0.75",
@@ -333,7 +339,7 @@ export class MemoryView {
     };
     add("time at door", w + 1.6, -h, 0, true);
     add("0 s", -w, -h - 0.7, 0, false);
-    add("60 s+", w, -h - 0.7, 0, false);
+    add("60 s+", w, -h - 1.3, 0, false);
     add("contact", -w, h + 0.8, 0, true);
     add("none", -w - 1, -h + 0.3, 0, false);
     add("package taken / dropped", -w - 0.5, -h - 1.1, d + 1.6, true);
@@ -386,6 +392,7 @@ export class MemoryView {
   private tick = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.tick);
+    if (!this.onScreen) return;
     if (this.animating) {
       const p = Math.min(1, spring((now - this.animStart) / 1000, 7));
       for (const s of this.slots) {
@@ -508,7 +515,7 @@ export class MemoryView {
     t.replaceChildren();
     const head = document.createElement("div");
     head.style.fontWeight = "600";
-    head.textContent = `Visit ${shortId(c.id)} · ${c.level.toLowerCase()} · score ${Math.round(c.score)}`;
+    head.textContent = `Visit ${shortId(c.id)}, ${c.level.toLowerCase()}, score ${Math.round(c.score)}`;
     const answer = document.createElement("div");
     answer.style.color = caseColor(c);
     answer.textContent = labelWords(c);

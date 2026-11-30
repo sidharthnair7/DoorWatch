@@ -6,7 +6,7 @@ const v = { reasons: ["tried the door handle", "at night"] } as Verdict;
 
 describe("alertContent", () => {
   it("says why in plain words", () => {
-    expect(alertContent(v, null, false).why).toBe("tried the door handle · at night");
+    expect(alertContent(v, null, false).why).toBe("tried the door handle; at night");
   });
   it("while waiting for the cloud, says so", () => {
     expect(alertContent(v, null, false).secondOpinion).toMatch(/Checking/);

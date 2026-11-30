@@ -63,3 +63,5 @@ footer { padding: 24px clamp(16px, 5vw, 64px); color: var(--dusk); font-size: 13
   .flow li:last-child::before { display: none; }
   .top nav a:not(.go) { display: none; }
 }
+.lede:has(+ .hybrid) { margin-bottom: 14px; }
+.lede.hybrid { font-size: 17px; opacity: 0.72; }

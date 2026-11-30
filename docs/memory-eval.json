@@ -1,5 +1,5 @@
 {
-  "when": "2026-11-29T20:45:49.233Z",
+  "when": "2026-11-30T12:36:33.705Z",
   "method": "Leave-one-out. Each clip is judged with every other non-NORMAL clip in memory, labelled by its known truth. No model is trained.",
   "cfg": {
     "radius": 0.35,

@@ -280,7 +280,7 @@ export class PoseOverlay {
       ctx.lineWidth = 3 * scale;
       ctx.strokeRect(x, y, w, h);
 
-      const text = `Person ${t.id}${this.label ? " · " + this.label.text : ""}`;
+      const text = `Person ${t.id}${this.label ? ": " + this.label.text : ""}`;
       ctx.font = `600 ${13 * scale}px system-ui, sans-serif`;
       const tw = ctx.measureText(text).width + 10 * scale;
       const th = 20 * scale;

@@ -44,10 +44,14 @@ body[data-state="alarm"] .frame { box-shadow: 0 0 0 3px var(--alarm), 0 0 60px 4
 #cam canvas.pose { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 .tools { display: flex; flex-wrap: wrap; gap: 10px 20px; margin-top: 14px; }
+.tools.quiet { margin-top: 10px; gap: 8px 16px; }
+.tools.quiet button { font-size: 13px; padding: 8px 11px; background: transparent; color: var(--dusk); }
+.tools.quiet button:hover { color: var(--paper); }
 .group { display: flex; gap: 8px; flex-wrap: wrap; }
 button, .button { font: 600 14px/1 var(--sans); color: var(--paper); background: var(--step); border: 1px solid var(--rail);
   border-radius: var(--radius-s); padding: 10px 14px; cursor: pointer; }
 button:hover, .button:hover { border-color: var(--dusk); }
+button:disabled { opacity: 0.6; cursor: progress; }
 button.primary { background: var(--paper); color: var(--night); border-color: var(--paper); }
 button.primary:hover { background: #fff; }
 .file { position: relative; display: inline-block; }
