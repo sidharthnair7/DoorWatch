@@ -11,7 +11,7 @@ import { SyncQueue, httpSender, toPayload, type EventPayload } from "./sync";
 import { PoseOverlay } from "./pose";
 import { MemoryStore } from "./memoryStore";
 import { MemoryView } from "./memoryView";
-import sampleCases from "./__fixtures__/eval-cases.json";
+import { SAMPLE_CASES } from "./samples";
 import { adapt } from "./adapt";
 import { describeCase, isNightAt, signature, toCase, toEvalCase, type Case, type EvalCase } from "./memory";
 import { checkPackage, EpisodeRecorder, pickDuring, type Episode } from "./verdict";
@@ -232,7 +232,8 @@ async function onFlag(id: string, verdict: Verdict, decided?: CloudReview, quiet
   const link = document.createElement("a");
   link.href = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }));
   link.download = `doorwatch-incident-${id.slice(0, 8)}.json`;
-  link.textContent = `Download incident report (${report.frames.length} frames, SHA-256 fingerprinted)`;
+  link.textContent = `Download incident report (${report.frames.length} frames)`;
+  link.title = "Each frame is SHA-256 fingerprinted, so edits can be detected";
   link.className = "report-link";
   alertHost.querySelector(".alert-actions")?.appendChild(link);
   addLog(`incident report ready: ${report.frames.length} frame fingerprints`, null);
@@ -495,17 +496,7 @@ function rememberVisit(id: string, v: Verdict, startedAt: number) {
   lastPorch = null;
 }
 
-const SAMPLE_CASES: Case[] = (sampleCases as EvalCase[]).map((e) => ({
-  id: e.file.replace(/\.(webm|mp4)$/, ""),
-  sig: e.sig,
-  level: e.verdict.level,
-  flaggedBy: e.verdict.flaggedBy ?? null,
-  score: e.verdict.score ?? 0,
-  signs: e.verdict.signs ?? [],
-  label: e.truth === "SUSPICIOUS" ? "REAL" : "FINE",
-  startedAt: Date.parse("2026-11-29T20:44:00Z"),
-  source: "test",
-}));
+
 const memorySection = $("#memory-section");
 const memoryNote = $("#memory-note");
 const memoryPick = $("#memory-pick");

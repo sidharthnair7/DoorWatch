@@ -47,7 +47,7 @@ export function renderAlert(
 
   const strip = document.createElement("div");
   strip.className = "frames";
-  for (const f of framesJpeg.slice(-4)) {
+  for (const f of framesJpeg.slice(-3)) {
     const img = document.createElement("img");
     img.src = `data:image/jpeg;base64,${f}`;
     img.alt = "Frame from the flagged visit";
@@ -64,7 +64,7 @@ export function renderAlert(
   call.href = "tel:911";
   call.className = "call";
   call.onclick = () => { actions.onReal(); };
-  buttons.append(fine, call);
+  buttons.append(call, fine);
 
   host.append(h, why, second, strip, buttons);
   host.hidden = false;

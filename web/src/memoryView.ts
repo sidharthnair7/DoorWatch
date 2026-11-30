@@ -229,6 +229,12 @@ export class MemoryView {
     this.raf = requestAnimationFrame(this.tick);
   }
 
+  /** Slowly turns the field on its own (the landing page). Dragging still works. */
+  setAutoRotate(on: boolean, speed = 0.6): void {
+    this.controls.autoRotate = on;
+    this.controls.autoRotateSpeed = speed;
+  }
+
   /** Shows these cases. Cases already shown glide to their new place; new ones drop in. */
   setCases(cases: Case[]): void {
     const old = new Map(this.slots.map((s) => [s.c.id, s]));

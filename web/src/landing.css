@@ -65,3 +65,20 @@ footer { padding: 24px clamp(16px, 5vw, 64px); color: var(--dusk); font-size: 13
 }
 .lede:has(+ .hybrid) { margin-bottom: 14px; }
 .lede.hybrid { font-size: 17px; opacity: 0.72; }
+
+/* The one orchestrated moment: the porch light clicks on when the page loads. */
+.porchlight { position: fixed; top: -30vh; left: -10vw; width: 90vw; height: 110vh; pointer-events: none; z-index: 0;
+  background: radial-gradient(closest-side, rgba(240, 178, 84, 0.16), rgba(240, 178, 84, 0.05) 55%, transparent);
+  animation: switch-on 1.6s ease-out both; }
+@keyframes switch-on { 0% { opacity: 0; } 18% { opacity: 0.9; } 26% { opacity: 0.2; } 40% { opacity: 1; } 100% { opacity: 1; } }
+.top, main, footer { position: relative; z-index: 1; }
+.hero h1 { text-shadow: 0 0 40px rgba(240, 178, 84, 0.18); }
+
+.learns { display: grid; grid-template-columns: 4fr 7fr; gap: clamp(24px, 4vw, 56px); align-items: center; padding: 72px 0 8px; }
+.learns h2 { font-size: 28px; font-weight: 800; letter-spacing: -0.01em; margin: 0 0 18px; }
+.learns-copy p { margin: 0 0 14px; font-size: 17px; color: var(--paper); opacity: 0.86; max-width: 44ch; }
+.learns .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.learns .dot.real { background: var(--alarm); box-shadow: 0 0 10px var(--alarm); }
+.learns .dot.fine { background: var(--fine); box-shadow: 0 0 10px var(--fine); }
+.learns-field { height: clamp(320px, 42vw, 480px); border-radius: var(--radius-m); border: 1px solid var(--rail); background: #18202b; }
+@media (max-width: 900px) { .learns { grid-template-columns: 1fr; } }

@@ -21,6 +21,7 @@
     </header>
 
     <main>
+      <div class="porchlight" aria-hidden="true"></div>
       <section class="hero">
         <div class="hero-copy">
           <h1>It notices when someone at your door is checking the house, not just that someone is there.</h1>
@@ -45,6 +46,16 @@
 
       <section class="measured">
         <p>Tested on 13 labelled clips through the real pipeline: <strong>no alarm on any of the 5 everyday visits</strong>, <strong>7 of 8 suspicious visits noticed</strong>, and <strong>both real single-camera porch thefts flagged</strong>. One miss, a 6-second clip too short for any sign. <a href="https://github.com/sidharthnair7/DoorWatch#results">See every clip and why</a></p>
+      </section>
+
+      <section class="learns" id="learns">
+        <div class="learns-copy">
+          <h2>It learns from your family</h2>
+          <p>Every disc is one visit, saved as nine behaviour numbers: how long they stayed, where they went, what they touched. No images.</p>
+          <p><span class="dot real"></span>Red: your family said it was real.<br><span class="dot fine"></span>Green: they said it was fine.</p>
+          <p>When a new visit lands near the red ones, it becomes an alarm. Near the green ones, it gets quieter. These are the 13 clips from the test. Drag to turn it.</p>
+        </div>
+        <div class="learns-field" id="field" aria-label="3D view of remembered visits, red real and green fine"></div>
       </section>
 
       <section class="how" id="how">
