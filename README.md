@@ -156,7 +156,7 @@ Scoring: a suspicious clip counts as noticed if it ends FLAGGED or WATCHED; an i
 
 ### On-device run (Gemini Nano)
 
-Same 13 clips, same code, on Nov 30, 2026 with Gemini Nano ready in Chrome 158, so frames were scored on the device (about 3 s a frame; the porch check and second opinion stay in the cloud on purpose). Raw output: [`docs/eval-2026-11-30-on-device.json`](docs/eval-2026-11-30-on-device.json).
+Same 13 clips, same code, on Nov 30, 2026 with Gemini Nano ready in Chrome 158, so frames were scored on the device (about 3 s a frame; the porch check and second opinion stay in the cloud on purpose). Raw output: [`docs/eval-2026-11-30-on-device.json`](docs/eval-2026-11-30-on-device.json). The test file has no per-frame tag, so here is the live log from the same machine that morning, with each frame tagged on-device and its latency (2.8 to 3.1 s) before the porch check flagged the theft: [`docs/on-device-run-2026-11-30.png`](docs/on-device-run-2026-11-30.png).
 
 | | Cloud frames (Nov 29) | On-device frames (Nov 30) |
 |---|---|---|
@@ -243,6 +243,11 @@ In development the app prints an App Check debug token in the console; add it un
 | `sync.test.ts` | 8 | offline queue, retries, latest version wins, normal visits never queued |
 | `scene.test.ts` | 6 | camera-cut detection |
 | `alert.test.ts` | 5 | alert wording for agree, downgrade, waiting and offline |
+| `adapt.test.ts` | 19 | memory escalate and soften, hard floors (handle, package, two signs never softened), clamped settings |
+| `memoryStore.test.ts` | 17 | Firestore store, offline fallback to this browser, labels, Remote Config clamping |
+| `memory.test.ts` | 15 | 9-number behaviour signature, distances, nearest neighbours, label expiry |
+| `memoryView.test.ts` | 5 | 3D field layout and colours |
+| `memory.eval.test.ts` | 1 | leave-one-out memory evaluation on the 13 labelled clips (writes `docs/memory-eval.json`) |
 
 **Backend: 44 tests in 5 classes** (`cd backend && mvn test`, JUnit).
 
