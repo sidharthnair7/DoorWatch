@@ -222,7 +222,8 @@ async function onFlag(id: string, verdict: Verdict, decided?: CloudReview, quiet
   flagged.cloud = cloud;
   flagged.status = cloud ? "ALERTED" : "FLAGGED";
   evalState.second = cloud?.verdict ?? "unavailable";
-  addLog(cloud ? `second opinion (cloud, ${Math.round(performance.now() - started)} ms): ${cloud.verdict}` : "second opinion unavailable (offline?), alarm stands", null);
+  addLog(decided ? `second opinion: not re-asked, the cloud porch check already decided this (${decided.verdict})`
+    : cloud ? `second opinion (cloud, ${Math.round(performance.now() - started)} ms): ${cloud.verdict}` : "second opinion unavailable (offline?), alarm stands", null);
   showAlert(verdict, cloud, true);
   queueFlagged();
   // Incident report: times, reasons, the second opinion, and a SHA-256 fingerprint of every frame,
@@ -262,7 +263,7 @@ async function onEpisode(e: Episode) {
     return;
   }
   if (!visitTouchedDoor(e.startedAt, e.endedAt)) return;
-  addLog("Checking the porch before and after the visit (cloud)", null);
+  addLog("Checking the porch before and after the visit (cloud, 3 votes)", null);
   let r = await checkPackage(reviewModel as unknown as ReviewModel, e);
   if (!r) {
     // Most likely the free-tier limit; wait once and retry.
@@ -276,7 +277,7 @@ async function onEpisode(e: Episode) {
   const { answer, outcome } = r;
   evalState.porch = outcome;
   if (outcome === "THEFT" || outcome === "DELIVERY") lastPorch = outcome;
-  addLog(`Porch check: before ${answer.packageBefore.toLowerCase()}, after ${answer.packageAfter.toLowerCase()}${answer.holdingBox ? ", box in hand" : ""} → ${outcome}`, null);
+  addLog(`Porch check (${r.votes.length}-vote majority): before ${answer.packageBefore.toLowerCase()}, after ${answer.packageAfter.toLowerCase()}${answer.holdingBox ? ", box in hand" : ""} → ${outcome}`, null);
   if (outcome === "THEFT") {
     const reasons = ["a package that was at the door was gone after they left (before/after check)"];
     const v: Verdict = { level: "FLAGGED", flagged: true, flaggedBy: "SIGNS", score: 90, signs: [], signsNeeded: 2, innocent: [], reasons };
@@ -460,7 +461,11 @@ function showVerdict(v: Verdict) {
   const need = Math.max(v.signsNeeded, v.signs.length);
   const pips = Array.from({ length: need }, (_, i) => `<i class="${i < v.signs.length ? "on" : ""}"></i>`).join("");
   verdictBox.className = `verdict ${v.level}`;
-  verdictBox.innerHTML = `<b>${label}</b><div class="signs" title="${v.signs.length} of ${v.signsNeeded} signs needed">${pips}<span>${v.signs.length} of ${v.signsNeeded} signs, score ${v.score}</span></div>` +
+  // A porch-check alarm has no behaviour signs behind it, so "0 of 2 signs" would read as a contradiction.
+  const byPorch = v.level === "FLAGGED" && v.signs.length === 0;
+  const signsLine = byPorch ? `<div class="signs"><span>Set off by the before/after porch check, not by signs</span></div>`
+    : `<div class="signs" title="${v.signs.length} of ${v.signsNeeded} signs needed">${pips}<span>${v.signs.length} of ${v.signsNeeded} signs, score ${v.score}</span></div>`;
+  verdictBox.innerHTML = `<b>${label}</b>${signsLine}` +
     (v.reasons.length ? `<ul class="reasons">${v.reasons.map((r) => `<li>${r}</li>`).join("")}</ul>` : "");
 }
 

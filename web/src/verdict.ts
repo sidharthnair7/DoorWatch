@@ -122,19 +122,52 @@ export function decidePackage(a: PackageAnswer): PackageOutcome {
 const img = (data: string) => ({ type: "inlineData", inlineData: { mimeType: "image/jpeg", data } });
 const secs = (ms: number) => (ms >= 0 ? "+" : "") + (ms / 1000).toFixed(1) + "s";
 
-/** One cloud call per visit. Returns null if there's no BEFORE frame or the call fails. */
-export async function checkPackage(model: ReviewModel, e: Episode): Promise<{ answer: PackageAnswer; outcome: PackageOutcome } | null> {
+/** How many times the porch check asks. One answer can flip between runs, so the theft call is a majority vote. */
+export const PORCH_VOTES = 3;
+
+/** Per-question majority over the answers that came back. No majority on a presence question means UNSURE. */
+export function majorityAnswer(answers: PackageAnswer[]): PackageAnswer {
+  const n = answers.length;
+  const presence = (key: "packageBefore" | "packageAfter"): Presence => {
+    const counts = new Map<Presence, number>();
+    for (const a of answers) counts.set(a[key], (counts.get(a[key]) ?? 0) + 1);
+    for (const [v, c] of counts) if (c * 2 > n) return v;
+    return "UNSURE";
+  };
+  return {
+    packageBefore: presence("packageBefore"),
+    holdingBox: answers.filter((a) => a.holdingBox).length * 2 > n,
+    packageAfter: presence("packageAfter"),
+  };
+}
+
+/**
+ * Asks the cloud PORCH_VOTES times in parallel with the same labelled frames and takes the majority per question.
+ * Returns null if there's no BEFORE frame or no answer came back.
+ */
+export async function checkPackage(
+  model: ReviewModel,
+  e: Episode,
+  votes = PORCH_VOTES,
+): Promise<{ answer: PackageAnswer; outcome: PackageOutcome; votes: PackageAnswer[] } | null> {
   if (!e.before) return null;
   const t0 = e.startedAt;
   const parts: unknown[] = [{ type: "text", text: VERDICT_PROMPT }];
   parts.push({ type: "text", text: `BEFORE frame, t=${secs(e.before.t - t0)}, before the person arrived:` }, img(e.before.jpeg));
   pickDuring(e.during).forEach((s, i) => parts.push({ type: "text", text: `DURING frame ${i + 1}, t=${secs(s.t - t0)}, person present:` }, img(s.jpeg)));
   parts.push({ type: "text", text: `AFTER frame, t=${secs(e.after.t - t0)}, after the person left:` }, img(e.after.jpeg));
-  try {
-    const res = await model.generateContent(parts);
-    const answer = parsePackageAnswer(res.response.text());
-    return answer ? { answer, outcome: decidePackage(answer) } : null;
-  } catch {
-    return null;
+  const results = await Promise.allSettled(Array.from({ length: votes }, () => model.generateContent(parts)));
+  const answers: PackageAnswer[] = [];
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    try {
+      const a = parsePackageAnswer(r.value.response.text());
+      if (a) answers.push(a);
+    } catch {
+      // unreadable answer: it just doesn't vote
+    }
   }
+  if (answers.length === 0) return null;
+  const answer = majorityAnswer(answers);
+  return { answer, outcome: decidePackage(answer), votes: answers };
 }

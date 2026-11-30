@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { checkPackage, decidePackage, EpisodeRecorder, GONE_AFTER_MS, parsePackageAnswer, pickDuring, type Episode } from "./verdict";
+import { checkPackage, decidePackage, majorityAnswer, EpisodeRecorder, GONE_AFTER_MS, parsePackageAnswer, pickDuring, type Episode } from "./verdict";
 
 const snap = (t: number) => ({ jpeg: btoa("f" + t), t });
 
@@ -92,13 +92,28 @@ describe("parsePackageAnswer", () => {
 
 describe("checkPackage", () => {
   const ep: Episode = { before: snap(0), during: [snap(1000), snap(2000), snap(3000)], after: snap(6000), startedAt: 1000, endedAt: 6000 };
-  it("sends labelled BEFORE, 2 DURING and AFTER frames in one call", async () => {
+  it("sends labelled BEFORE, 2 DURING and AFTER frames, asked 3 times", async () => {
     const model = { generateContent: vi.fn().mockResolvedValue({ response: { text: () => '{"packageBefore":"PRESENT","holdingBox":true,"packageAfter":"ABSENT"}' } }) };
     const r = await checkPackage(model, ep);
     expect(r!.outcome).toBe("THEFT");
     const parts = model.generateContent.mock.calls[0][0];
     expect(parts.filter((p: { type: string }) => p.type === "inlineData")).toHaveLength(4);
     expect(parts.map((p: { text?: string }) => p.text ?? "").join(" ")).toMatch(/BEFORE frame.*DURING frame 1.*DURING frame 2.*AFTER frame/s);
+    expect(model.generateContent).toHaveBeenCalledTimes(3);
+  });
+  it("2 of 3 votes win: one flipped answer doesn't lose a theft", async () => {
+    const theft = '{"packageBefore":"PRESENT","holdingBox":true,"packageAfter":"ABSENT"}';
+    const miss = '{"packageBefore":"ABSENT","holdingBox":false,"packageAfter":"ABSENT"}';
+    const texts = [theft, miss, theft];
+    const model = { generateContent: vi.fn().mockImplementation(async () => ({ response: { text: () => texts.shift()! } })) };
+    expect((await checkPackage(model, ep))!.outcome).toBe("THEFT");
+  });
+  it("one call failing still votes with the rest", async () => {
+    const theft = '{"packageBefore":"PRESENT","holdingBox":false,"packageAfter":"ABSENT"}';
+    const model = { generateContent: vi.fn().mockResolvedValueOnce({ response: { text: () => theft } }).mockRejectedValueOnce(new Error("429")).mockResolvedValueOnce({ response: { text: () => theft } }) };
+    const r = await checkPackage(model, ep);
+    expect(r!.outcome).toBe("THEFT");
+    expect(r!.votes).toHaveLength(2);
   });
   it("no BEFORE frame: no call", async () => {
     const model = { generateContent: vi.fn() };
@@ -108,5 +123,24 @@ describe("checkPackage", () => {
   it("cloud down: null, never throws", async () => {
     const model = { generateContent: vi.fn().mockRejectedValue(new Error("offline")) };
     expect(await checkPackage(model, ep)).toBeNull();
+  });
+});
+
+describe("majorityAnswer", () => {
+  it("no majority on a presence question is UNSURE, never innocent", () => {
+    const a = majorityAnswer([
+      { packageBefore: "PRESENT", holdingBox: false, packageAfter: "ABSENT" },
+      { packageBefore: "ABSENT", holdingBox: false, packageAfter: "PRESENT" },
+    ]);
+    expect(a.packageBefore).toBe("UNSURE");
+    expect(decidePackage(a)).toBe("UNSURE");
+  });
+  it("box in hand needs a majority", () => {
+    const a = majorityAnswer([
+      { packageBefore: "PRESENT", holdingBox: true, packageAfter: "PRESENT" },
+      { packageBefore: "PRESENT", holdingBox: false, packageAfter: "PRESENT" },
+      { packageBefore: "PRESENT", holdingBox: false, packageAfter: "PRESENT" },
+    ]);
+    expect(a.holdingBox).toBe(false);
   });
 });

@@ -83,7 +83,7 @@ The rules engine ([`rules.ts`](web/src/rules.ts), every number in [`rulesConfig.
 
 ### 4. Before/after porch check
 
-A single frame can't show which way a box is moving. [`verdict.ts`](web/src/verdict.ts) keeps one frame a second while someone is there. When they leave (3 s with no one in frame, or the clip ends), it makes **one cloud call per visit** with labelled frames: BEFORE they arrived, two DURING, and AFTER they left. It only runs if the visit came near the door or a package showed up.
+A single frame can't show which way a box is moving. [`verdict.ts`](web/src/verdict.ts) keeps one frame a second while someone is there. When they leave (3 s with no one in frame, or the clip ends), it asks the cloud **3 times in parallel** with the same labelled frames (BEFORE they arrived, two DURING, AFTER they left) at temperature 0, and takes the **majority answer per question**. One answer can flip between runs (the same clip missed once in testing because one answer said the package was never there), so the theft call never rests on a single reply. No majority means UNSURE. It only runs if the visit came near the door or a package showed up. After this change, the porch theft clip flagged **3 of 3 plays** on the live site with frames on-device (Nov 30, 2026). When the porch check decides a flag, the second opinion isn't asked again, and the alert says the porch check set it off rather than showing a sign count.
 
 - The model answers presence questions only: was a package there BEFORE, is the person holding one DURING, is one there AFTER (PRESENT, ABSENT or UNSURE).
 - **Theft vs delivery is decided in code.** Before present and after absent is theft. Before absent and after present is a delivery. Before present, after unsure, box in hand is still theft. Anything else unsure stays unsure, and **unsure is never treated as innocent**: the page says "check the porch".
@@ -229,12 +229,12 @@ In development the app prints an App Check debug token in the console; add it un
 
 ## Tests
 
-**Web: 205 tests in 15 files, all passing** (`cd web && npm test`, Vitest).
+**Web: 209 tests in 15 files, all passing** (`cd web && npm test`, Vitest).
 
 | File | Tests | What it covers |
 |---|---|---|
 | `rules.test.ts` | 48 | agreed cases (burglar at 1am, fake courier, pizza driver, family home late), package theft, the 2-frame rule, the 5-minute window, linger, straight in, came back, edges and invariants |
-| `verdict.test.ts` | 17 | before/after recording, short dropouts, clip ending, theft vs delivery in code, unsure is never innocent, labelled frames in one call |
+| `verdict.test.ts` | 21 | before/after recording, 3-vote majority (one flipped or failed answer can't lose a theft), short dropouts, clip ending, theft vs delivery in code, unsure is never innocent, labelled frames in one call |
 | `review.test.ts` | 16 | second-opinion prompt (behaviour only), strict parsing, frame picking, cloud down, SHA-256 frame hashes |
 | `analyze.test.ts` | 14 | broken JSON, missing fields, `"true"` as text, invented appearance fields dropped |
 | `tracker.test.ts` | 13 | confirmation hits, weak detections, flicker, fast walkers, two people, the bush, reset at a cut |

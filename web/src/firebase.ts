@@ -76,6 +76,7 @@ export const reviewModel = getGenerativeModel(ai, {
   mode: InferenceMode.ONLY_IN_CLOUD,
   inCloudParams: {
     model: "gemini-3.5-flash-lite",
-    generationConfig: { responseMimeType: "application/json" },
+    // Temperature 0: the porch check and second opinion should give the same answer for the same frames.
+    generationConfig: { responseMimeType: "application/json", temperature: 0 },
   },
 });
