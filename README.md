@@ -6,7 +6,7 @@ Built for the **#BuildHybridAI 2026** hackathon (Firebase AI Logic hybrid infere
 
 **Live demo:** https://doorwatch-24459.web.app (the web app only). The Spring Boot backend runs locally. When it isn't reachable, flagged visits wait in an offline queue in the browser.
 
-> **On-device status, honestly:** the code prefers Gemini Nano on the device (`InferenceMode.PREFER_ON_DEVICE`). On the demo machine, Chrome's on-device model never finished installing, so the demo frames ran in the cloud through the same code path. The app shows Chrome's own availability answer on screen. The person tracker, the rules and the alarm always run on the device.
+> **On-device status:** Gemini Nano runs on the demo machine (Chrome 158). On Nov 30, 2026 the full 13-clip test ran with Nano ready, so frames were scored on the device (about 3 s each in the log; the test file itself does not record the tag) after a one-time warm-up of about 19 s. Results for both paths are below. The app shows Chrome's own availability answer on screen and tags every frame with where it ran.
 
 ---
 
@@ -125,7 +125,7 @@ A single frame can't show which way a box is moving. [`verdict.ts`](web/src/verd
 - [x] S3 signed upload and view links, flagged visits only (backend)
 - [ ] Browser uploading flagged frames and the incident report to S3 (the API side exists; the page doesn't call it yet)
 - [x] SHA-256 incident report produced from the page: a download link on the alert panel after a flag (saved on the device, not uploaded)
-- [ ] Gemini Nano confirmed running on the demo machine (see the placeholder at the top)
+- [x] Gemini Nano confirmed running on the demo machine, with a full on-device clip test (Results)
 - [x] Measured on 13 labelled clips with an automatic test (see Results)
 
 ## Results
@@ -154,6 +154,19 @@ Scoring: a suspicious clip counts as noticed if it ends FLAGGED or WATCHED; an i
 
 **What this says, honestly.** The two-signs rule does what it was built for: no innocent visit raised an alarm. The cost is that short clips with a single suspicious action end at WATCHED, not FLAGGED. On a live camera a person who keeps casing the house produces a second sign; these 6 to 16 second clips can't. 13 clips is a small sample, the staged clips were filmed for stock footage rather than as real incidents, and the rules were not tuned to this set after it ran.
 
+### On-device run (Gemini Nano)
+
+Same 13 clips, same code, on Nov 30, 2026 with Gemini Nano ready in Chrome 158, so frames were scored on the device (about 3 s a frame; the porch check and second opinion stay in the cloud on purpose). Raw output: [`docs/eval-2026-11-30-on-device.json`](docs/eval-2026-11-30-on-device.json).
+
+| | Cloud frames (Nov 29) | On-device frames (Nov 30) |
+|---|---|---|
+| Suspicious visits flagged | 2 of 8 | 2 of 8 |
+| Suspicious visits noticed (flagged or watched) | 7 of 8 | 6 of 8 |
+| Innocent visits flagged (false alarms) | **0 of 5** | **0 of 5** |
+| Innocent visits marked watching | 0 of 5 | 2 of 5 |
+
+On the device the real porch theft was flagged and confirmed again, and the mail theft was flagged (the cloud run only watched it). The package theft where the person walks past and returns dropped to watching, the hand-through-window clip was missed, and two innocent visits were marked "watching" because Nano reported a hand on the handle. The two-signs rule kept every one of those below an alarm. Nano is noisier per frame than the cloud model; the rules are what keep that from becoming false alarms.
+
 ### With the learning loop (case memory)
 
 **Flagged suspicious visits went from 2 of 8 to 4 of 8, with 0 of 5 false alarms before and after.**
@@ -176,7 +189,7 @@ Doorwatch doesn't train a model. It remembers visits that had at least one warni
 
 ## Run it locally
 
-**You need:** Docker, Java 25, Maven, Node 24+, and desktop Chrome. For Gemini Nano, Chrome 139+ with more than 4 GB of GPU memory and 22 GB free disk. Without it, frames run in the cloud.
+**You need:** Docker, Java 25, Maven, Node 24+, and desktop Chrome. For Gemini Nano, a current Chrome (it ran on 158; 140 did not) with enough GPU memory and 22 GB free disk; `chrome://on-device-internals` shows whether your machine qualifies. Without it, frames run in the cloud.
 
 ```bash
 # 1. Database (Postgres 17 on localhost:5433)

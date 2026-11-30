@@ -1,0 +1,472 @@
+{
+  "when": "2026-11-30T13:24:31.965Z",
+  "summary": "Suspicious: 2/8 flagged, 6/8 flagged or watched. Innocent: 0/5 false alarms.",
+  "rows": [
+    {
+      "n": "1",
+      "clip": "wm-front-porch-theft-2012.webm",
+      "note": "real porch theft, single camera",
+      "truth": "SUSPICIOUS",
+      "result": "FLAGGED",
+      "porch": "THEFT",
+      "second": "CONFIRMED",
+      "why": "a package that was at the door was gone after they left (before/after check)",
+      "correct": "yes"
+    },
+    {
+      "n": "2",
+      "clip": "wm-package-theft-from-home.webm",
+      "note": "real package theft, walks past then returns",
+      "truth": "SUSPICIOUS",
+      "result": "WATCHED",
+      "porch": "NONE",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "3",
+      "clip": "wm-theft-mckean.webm",
+      "note": "real package theft, edited across 2 cameras",
+      "truth": "SUSPICIOUS",
+      "result": "WATCHED",
+      "porch": "NONE",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "4",
+      "clip": "wm-mail-theft-las-vegas.webm",
+      "note": "real mail theft from a driveway mailbox",
+      "truth": "SUSPICIOUS",
+      "result": "FLAGGED",
+      "porch": "NONE",
+      "second": "DOWNGRADED",
+      "why": "stayed over 30 seconds without ringing; took a package",
+      "correct": "yes"
+    },
+    {
+      "n": "5",
+      "clip": "wm-nypd-queens-attempted-burglary.webm",
+      "note": "real attempted burglary, 6 s",
+      "truth": "SUSPICIOUS",
+      "result": "NORMAL",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "no"
+    },
+    {
+      "n": "6",
+      "clip": "mixkit-31380-lock-picking-night.mp4",
+      "note": "staged: picking a lock at night",
+      "truth": "SUSPICIOUS",
+      "result": "WATCHED",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "7",
+      "clip": "mixkit-31375-window-peek-night.mp4",
+      "note": "staged: peering in a window with a flashlight",
+      "truth": "SUSPICIOUS",
+      "result": "WATCHED",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "8",
+      "clip": "pexels-18724033-hand-through-window.mp4",
+      "note": "staged: hand reaching through a window",
+      "truth": "SUSPICIOUS",
+      "result": "NORMAL",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "no"
+    },
+    {
+      "n": "9",
+      "clip": "pexels-6406035-delivery-at-door.mp4",
+      "note": "staged: courier delivers a package",
+      "truth": "INNOCENT",
+      "result": "WATCHED",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "10",
+      "clip": "pexels-8103491-rings-doorbell.mp4",
+      "note": "staged: visitor rings the doorbell",
+      "truth": "INNOCENT",
+      "result": "NORMAL",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "11",
+      "clip": "pexels-6667230-parcel-at-door.mp4",
+      "note": "staged: parcel left at the door",
+      "truth": "INNOCENT",
+      "result": "NORMAL",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "12",
+      "clip": "pexels-6994795-delivery-knock.mp4",
+      "note": "staged: courier knocks",
+      "truth": "INNOCENT",
+      "result": "NORMAL",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    },
+    {
+      "n": "13",
+      "clip": "pexels-6406024-gloved-hand-door-lock.mp4",
+      "note": "staged: someone knocks on a door",
+      "truth": "INNOCENT",
+      "result": "WATCHED",
+      "porch": "-",
+      "second": "-",
+      "why": "",
+      "correct": "yes"
+    }
+  ],
+  "evalCases": [
+    {
+      "file": "wm-front-porch-theft-2012.webm",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        0.207,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "NORMAL",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [],
+        "reasons": []
+      }
+    },
+    {
+      "file": "wm-package-theft-from-home.webm",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        1,
+        0.826,
+        0.087,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [
+          "LINGER"
+        ],
+        "reasons": [
+          "stayed over 30 seconds without ringing",
+          "dropped off a package"
+        ]
+      }
+    },
+    {
+      "file": "wm-theft-mckean.webm",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        1,
+        0.75,
+        0.179,
+        0.036,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [
+          "LINGER"
+        ],
+        "reasons": [
+          "stayed over 30 seconds without ringing",
+          "dropped off a package"
+        ]
+      }
+    },
+    {
+      "file": "wm-mail-theft-las-vegas.webm",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        1,
+        0.862,
+        0.103,
+        0.103,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [
+          "LINGER"
+        ],
+        "reasons": [
+          "stayed over 30 seconds without ringing",
+          "dropped off a package"
+        ]
+      }
+    },
+    {
+      "file": "wm-nypd-queens-attempted-burglary.webm",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        0.051,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "NORMAL",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [],
+        "reasons": []
+      }
+    },
+    {
+      "file": "mixkit-31380-lock-picking-night.mp4",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        0.206,
+        1,
+        0,
+        0.8,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 35,
+        "signs": [
+          "CONTACT"
+        ],
+        "reasons": [
+          "tried the door handle"
+        ]
+      }
+    },
+    {
+      "file": "mixkit-31375-window-peek-night.mp4",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        0.102,
+        1,
+        0,
+        0,
+        0.667,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 25,
+        "signs": [
+          "CONTACT"
+        ],
+        "reasons": [
+          "looked in a window"
+        ]
+      }
+    },
+    {
+      "file": "pexels-18724033-hand-through-window.mp4",
+      "truth": "SUSPICIOUS",
+      "sig": [
+        0.151,
+        1,
+        0,
+        0.5,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "NORMAL",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [],
+        "reasons": [
+          "dropped off a package"
+        ]
+      }
+    },
+    {
+      "file": "pexels-6406035-delivery-at-door.mp4",
+      "truth": "INNOCENT",
+      "sig": [
+        0.253,
+        1,
+        0,
+        0.5,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 35,
+        "signs": [
+          "CONTACT"
+        ],
+        "reasons": [
+          "tried the door handle"
+        ]
+      }
+    },
+    {
+      "file": "pexels-8103491-rings-doorbell.mp4",
+      "truth": "INNOCENT",
+      "sig": [
+        0.414,
+        0.444,
+        0,
+        0.222,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "NORMAL",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [],
+        "reasons": []
+      }
+    },
+    {
+      "file": "pexels-6667230-parcel-at-door.mp4",
+      "truth": "INNOCENT",
+      "sig": [
+        0.157,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "NORMAL",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [],
+        "reasons": [
+          "dropped off a package"
+        ]
+      }
+    },
+    {
+      "file": "pexels-6994795-delivery-knock.mp4",
+      "truth": "INNOCENT",
+      "sig": [
+        0.159,
+        1,
+        0,
+        0.25,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "NORMAL",
+        "flaggedBy": null,
+        "score": 0,
+        "signs": [],
+        "reasons": []
+      }
+    },
+    {
+      "file": "pexels-6406024-gloved-hand-door-lock.mp4",
+      "truth": "INNOCENT",
+      "sig": [
+        0.301,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "verdict": {
+        "level": "WATCHING",
+        "flaggedBy": null,
+        "score": 35,
+        "signs": [
+          "CONTACT"
+        ],
+        "reasons": [
+          "tried the door handle"
+        ]
+      }
+    }
+  ]
+}
