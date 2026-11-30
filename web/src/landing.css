@@ -82,3 +82,17 @@ footer { padding: 24px clamp(16px, 5vw, 64px); color: var(--dusk); font-size: 13
 .learns .dot.fine { background: var(--fine); box-shadow: 0 0 10px var(--fine); }
 .learns-field { height: clamp(320px, 42vw, 480px); border-radius: var(--radius-m); border: 1px solid var(--rail); background: #18202b; }
 @media (max-width: 900px) { .learns { grid-template-columns: 1fr; } }
+
+/* Floating panels: they rise in once when scrolled to, then drift gently, like a sign under a porch light. */
+.panel { background: linear-gradient(180deg, rgba(33, 43, 56, 0.92), rgba(24, 32, 43, 0.92)); border: 1px solid var(--rail);
+  border-radius: 16px; padding: clamp(24px, 3.5vw, 44px); margin: 56px 0 0;
+  box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(240, 178, 84, 0.04) inset;
+  opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s cubic-bezier(.2,.7,.2,1); }
+.panel.in { opacity: 1; transform: none; animation: drift 7s ease-in-out 0.8s infinite; }
+.wont.panel.in { animation-delay: 2.2s; }
+@keyframes drift { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.panel:hover { border-color: rgba(240, 178, 84, 0.35); }
+.how.panel { padding-bottom: clamp(28px, 3.5vw, 44px); }
+.wont.panel { margin-bottom: 64px; }
+.flow li { padding-right: 24px; }
+@media (prefers-reduced-motion: reduce) { .panel { opacity: 1; transform: none; } }

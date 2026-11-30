@@ -22,3 +22,10 @@ if (field) {
   }, { rootMargin: "200px" });
   io.observe(field);
 }
+
+// Panels rise in the first time they're scrolled to.
+const panels = document.querySelectorAll<HTMLElement>(".panel");
+const reveal = new IntersectionObserver((entries) => {
+  for (const e of entries) if (e.isIntersecting) { e.target.classList.add("in"); reveal.unobserve(e.target); }
+}, { threshold: 0.15 });
+panels.forEach((p) => reveal.observe(p));
