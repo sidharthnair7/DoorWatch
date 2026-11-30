@@ -33,7 +33,8 @@ export function rateLimitDelayMs(message: string): number | null {
   const secs = m ? parseFloat(m[1]) : 30;
   return Math.min(60_000, Math.ceil(secs + 1) * 1000);
 }
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080";
+// The Spring Boot backend runs locally; the hosted demo has none, so it never tries to reach this machine's ports.
+const API_URL: string | null = import.meta.env.VITE_API_URL ?? (["localhost", "127.0.0.1"].includes(location.hostname) ? "http://localhost:8080" : null);
 const COMING_HOME_MS = 2 * 60 * 60 * 1000;
 
 document.querySelector<HTMLDivElement>("#app")!.innerHTML = `
@@ -83,7 +84,7 @@ let tracker = new VisitTracker();
 const alarm = new Alarm();
 const alertHost = $("#alert");
 const syncLine = $("#sync");
-const queue = new SyncQueue(httpSender(API_URL));
+const queue = new SyncQueue(httpSender(API_URL ?? ""));
 
 // Zoom box: drag on the video to pick the area that gets checked.
 const cam = $("#cam");
@@ -150,6 +151,7 @@ let visitFrames: string[] = [];
 let flagged: { id: string; verdict: Verdict; cloud: CloudReview | null; status: EventPayload["status"] } | null = null;
 
 async function syncNow() {
+  if (!API_URL) return; // hosted demo: no backend, flagged visits stay on this device
   const sent = await queue.flush();
   syncLine.textContent = queue.size
     ? `${queue.size} flagged visit(s) waiting to sync (offline or server not running); kept on this device.`
@@ -159,7 +161,7 @@ setInterval(syncNow, SYNC_EVERY_MS);
 addEventListener("online", syncNow);
 
 function queueFlagged(ended = false) {
-  if (!flagged || tracker.observations.length === 0) return;
+  if (!API_URL || !flagged || tracker.observations.length === 0) return;
   queue.enqueue(flagged.id, toPayload(tracker.observations, flagged.verdict, flagged.status, {
     ended,
     cloudVerdict: flagged.cloud?.verdict ?? null,
@@ -169,6 +171,7 @@ function queueFlagged(ended = false) {
 }
 
 async function sendFeedback(id: string, feedback: "FINE" | "REAL") {
+  if (!API_URL) return;
   try {
     await fetch(`${API_URL}/api/events/${id}/feedback`, {
       method: "POST",
@@ -326,9 +329,17 @@ async function showModelAvailability() {
       unavailable: "Cloud mode: Gemini Nano isn't available on this device",
     };
     modelStatus.textContent = words[a] ?? `On-device model: ${a}`;
+    if (a === "available") warmUp();
   } catch (e) {
     modelStatus.textContent = `On-device model: check failed (${(e as Error).message})`;
   }
+}
+/** The first on-device call loads Gemini Nano into memory (about 19 s on the test PC); do it once up front so frames don't wait. */
+let warmed = false;
+function warmUp() {
+  if (warmed) return;
+  warmed = true;
+  frameModel.generateContent("Reply with the word ok.").catch(() => { warmed = false; });
 }
 showModelAvailability();
 // Chrome can sit at "100%" while it finishes installing in the background, so keep re-checking.
